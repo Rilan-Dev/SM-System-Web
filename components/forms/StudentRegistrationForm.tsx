@@ -1,260 +1,404 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { studentRegistrationSchema, type StudentRegistrationData } from "@/lib/validations"
-import { studentsApi, classesApi } from "@/lib/api"
-import { useStore } from "@/store/useStore"
-import { UserPlus, Save, RotateCcw } from "lucide-react"
-import { toast } from "sonner"
+import { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { UserPlus, GraduationCap, Users, Phone, User } from "lucide-react";
+import { studentSchema, type StudentData } from "@/lib/validations";
+import { studentsApi, classesApi } from "@/lib/api";
+import type { Class, Section } from "@/types";
+import { toast } from "sonner";
 
-interface StudentRegistrationFormProps {
-  onSuccess?: () => void
-  onCancel?: () => void
-}
-
-export function StudentRegistrationForm({ onSuccess, onCancel }: StudentRegistrationFormProps) {
-  const { classes, sections, setClasses, setSections } = useStore()
-  const [loading, setLoading] = useState(false)
+export default function StudentRegistrationForm() {
+  const [loading, setLoading] = useState(false);
+  const [classes, setClasses] = useState<Class[]>([]);
+  const [sections, setSections] = useState<Section[]>([]);
 
   const {
     register,
     handleSubmit,
-    reset,
-    watch,
-    setValue,
     formState: { errors },
-  } = useForm<StudentRegistrationData>({
-    resolver: zodResolver(studentRegistrationSchema),
+    reset,
+    setValue,
+    watch,
+  } = useForm<StudentData>({
+    resolver: zodResolver(studentSchema),
     defaultValues: {
-      name: "",
-      rollNumber: "",
-      class: "",
-      section: "",
-      fatherName: "",
-      fatherPhone: "",
-      phoneNumber: "",
-      username: "",
-      password: "",
       email: "",
+      phone_number: "",
     },
-  })
+  });
 
-  const selectedClass = watch("class")
-
-  useEffect(() => {
-    loadClasses()
-  }, [])
+  const selectedClassId = watch("class_id");
 
   useEffect(() => {
-    if (selectedClass) {
-      loadSections(selectedClass)
-      // Clear section when class changes
-      setValue("section", "")
+    loadClasses();
+  }, []);
+
+  useEffect(() => {
+    if (selectedClassId) {
+      loadSections(selectedClassId);
+      // Reset section when class changes
+      setValue("section_id", undefined as any);
     }
-  }, [selectedClass, setValue])
+  }, [selectedClassId, setValue]);
 
   const loadClasses = async () => {
     try {
-      const response = await classesApi.getClasses()
-      setClasses(response.data.results || response.data)
+      setLoading(true);
+      const response = await classesApi.getAll();
+      // Ensure we always get an array
+      const classesData = Array.isArray(response.data)
+        ? response.data
+        : Array.isArray(response.data?.results)
+        ? response.data.results
+        : [];
+      setClasses(classesData);
     } catch (error) {
-      console.error("Error loading classes:", error)
-      toast.error("Failed to load classes")
-    }
-  }
-
-  const loadSections = async (classId: string) => {
-    try {
-      const response = await classesApi.getSections(classId)
-      setSections(response.data.results || response.data)
-    } catch (error) {
-      console.error("Error loading sections:", error)
-      toast.error("Failed to load sections")
-    }
-  }
-
-  const onSubmit = async (data: StudentRegistrationData) => {
-    setLoading(true)
-    try {
-      const studentData = {
-        full_name: data.name,
-        roll_number: data.rollNumber,
-        class_id: Number.parseInt(data.class),
-        section_id: Number.parseInt(data.section),
-        father_name: data.fatherName,
-        father_phone: data.fatherPhone,
-        phone_number: data.phoneNumber,
-        username: data.username,
-        password: data.password,
-        email: data.email,
-      }
-
-      await studentsApi.createStudent(studentData)
-      toast.success("Student registered successfully!")
-      reset()
-      onSuccess?.()
-    } catch (error: any) {
-      console.error("Error registering student:", error)
-      toast.error(error.response?.data?.message || "Failed to register student")
+      console.error("Error loading classes:", error);
+      toast.error("Failed to load classes");
+      setClasses([]); // Ensure we set an empty array on error
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
+
+  const loadSections = async (classId: number) => {
+    try {
+      const response = await classesApi.getSections(classId);
+      // Ensure we always get an array
+      const sectionsData = Array.isArray(response.data)
+        ? response.data
+        : Array.isArray(response.data?.results)
+        ? response.data.results
+        : [];
+      setSections(sectionsData);
+    } catch (error) {
+      console.error("Error loading sections:", error);
+      toast.error("Failed to load sections");
+      setSections([]); // Ensure we set an empty array on error
+    }
+  };
+
+  const onSubmit = async (data: StudentData) => {
+    setLoading(true);
+    try {
+      await studentsApi.create(data);
+      toast.success("Student registered successfully!");
+      reset();
+      setSections([]); // Clear sections when form is reset
+    } catch (error: any) {
+      console.error("Error registering student:", error);
+      const errorMessage =
+        error.response?.data?.message ||
+        error.response?.data?.detail ||
+        "Registration failed";
+      toast.error(errorMessage);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleClear = () => {
-    reset()
-    toast.success("Form cleared")
-  }
+    reset();
+    setSections([]);
+  };
 
   return (
-    <Card className="w-full max-w-4xl mx-auto">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <UserPlus className="h-5 w-5" />
-          Student Registration
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-          {/* Basic Information */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="name">Student Name *</Label>
-              <Input id="name" {...register("name")} placeholder="Enter student name" />
-              {errors.name && <p className="text-sm text-red-600">{errors.name.message}</p>}
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">
+            Student Registration
+          </h1>
+          <p className="text-gray-600">
+            Register a new student in the school management system
+          </p>
+        </div>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <UserPlus className="h-5 w-5" />
+            Student Information
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+            {/* Personal Information */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium text-gray-900 border-b pb-2 flex items-center gap-2">
+                <User className="h-4 w-4" />
+                Personal Information
+              </h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="full_name">Full Name *</Label>
+                  <Input
+                    id="full_name"
+                    type="text"
+                    placeholder="Enter student's full name"
+                    {...register("full_name")}
+                    className={errors.full_name ? "border-red-500" : ""}
+                    disabled={loading}
+                  />
+                  {errors.full_name && (
+                    <p className="text-sm text-red-500">
+                      {errors.full_name.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="roll_number">Roll Number *</Label>
+                  <Input
+                    id="roll_number"
+                    type="text"
+                    placeholder="Enter roll number"
+                    {...register("roll_number")}
+                    className={errors.roll_number ? "border-red-500" : ""}
+                    disabled={loading}
+                  />
+                  {errors.roll_number && (
+                    <p className="text-sm text-red-500">
+                      {errors.roll_number.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="phone_number">Student's Mobile Number</Label>
+                  <Input
+                    id="phone_number"
+                    type="tel"
+                    placeholder="Enter student's mobile number (optional)"
+                    {...register("phone_number")}
+                    className={errors.phone_number ? "border-red-500" : ""}
+                    disabled={loading}
+                  />
+                  {errors.phone_number && (
+                    <p className="text-sm text-red-500">
+                      {errors.phone_number.message}
+                    </p>
+                  )}
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="rollNumber">Roll Number *</Label>
-              <Input id="rollNumber" {...register("rollNumber")} placeholder="Enter roll number" />
-              {errors.rollNumber && <p className="text-sm text-red-600">{errors.rollNumber.message}</p>}
+            {/* Academic Information */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium text-gray-900 border-b pb-2 flex items-center gap-2">
+                <GraduationCap className="h-4 w-4" />
+                Academic Information
+              </h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="class_id">Class *</Label>
+                  <Select
+                    onValueChange={(value) =>
+                      setValue("class_id", Number.parseInt(value))
+                    }
+                    disabled={loading}
+                  >
+                    <SelectTrigger
+                      className={errors.class_id ? "border-red-500" : ""}
+                    >
+                      <SelectValue placeholder="Select class" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {classes.map((cls) => (
+                        <SelectItem key={cls.id} value={cls.id.toString()}>
+                          {cls.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {errors.class_id && (
+                    <p className="text-sm text-red-500">
+                      {errors.class_id.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="section_id">Section *</Label>
+                  <Select
+                    onValueChange={(value) =>
+                      setValue("section_id", Number.parseInt(value))
+                    }
+                    disabled={loading || !selectedClassId}
+                  >
+                    <SelectTrigger
+                      className={errors.section_id ? "border-red-500" : ""}
+                    >
+                      <SelectValue placeholder="Select section" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {sections.map((section) => (
+                        <SelectItem
+                          key={section.id}
+                          value={section.id.toString()}
+                        >
+                          {section.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {errors.section_id && (
+                    <p className="text-sm text-red-500">
+                      {errors.section_id.message}
+                    </p>
+                  )}
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="class">Class *</Label>
-              <Select value={watch("class")} onValueChange={(value) => setValue("class", value)}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select class" />
-                </SelectTrigger>
-                <SelectContent>
-                  {classes.map((cls) => (
-                    <SelectItem key={cls.id} value={cls.id.toString()}>
-                      {cls.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.class && <p className="text-sm text-red-600">{errors.class.message}</p>}
+            {/* Parent Information */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium text-gray-900 border-b pb-2 flex items-center gap-2">
+                <Users className="h-4 w-4" />
+                Parent Information
+              </h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="father_name">Father's Name *</Label>
+                  <Input
+                    id="father_name"
+                    type="text"
+                    placeholder="Enter father's full name"
+                    {...register("father_name")}
+                    className={errors.father_name ? "border-red-500" : ""}
+                    disabled={loading}
+                  />
+                  {errors.father_name && (
+                    <p className="text-sm text-red-500">
+                      {errors.father_name.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="father_phone">Father's Mobile Number *</Label>
+                  <Input
+                    id="father_phone"
+                    type="tel"
+                    placeholder="Enter father's mobile number"
+                    {...register("father_phone")}
+                    className={errors.father_phone ? "border-red-500" : ""}
+                    disabled={loading}
+                  />
+                  {errors.father_phone && (
+                    <p className="text-sm text-red-500">
+                      {errors.father_phone.message}
+                    </p>
+                  )}
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="section">Section *</Label>
-              <Select value={watch("section")} onValueChange={(value) => setValue("section", value)}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select section" />
-                </SelectTrigger>
-                <SelectContent>
-                  {sections
-                    .filter((section) => section.class_id.toString() === selectedClass)
-                    .map((section) => (
-                      <SelectItem key={section.id} value={section.id.toString()}>
-                        {section.name}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
-              {errors.section && <p className="text-sm text-red-600">{errors.section.message}</p>}
-            </div>
-          </div>
+            {/* Login Information */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium text-gray-900 border-b pb-2 flex items-center gap-2">
+                <Phone className="h-4 w-4" />
+                Login Information
+              </h3>
 
-          {/* Parent Information */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="fatherName">Father Name *</Label>
-              <Input id="fatherName" {...register("fatherName")} placeholder="Enter father's name" />
-              {errors.fatherName && <p className="text-sm text-red-600">{errors.fatherName.message}</p>}
-            </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="username">Username *</Label>
+                  <Input
+                    id="username"
+                    type="text"
+                    placeholder="Enter username for student login"
+                    {...register("username")}
+                    className={errors.username ? "border-red-500" : ""}
+                    disabled={loading}
+                  />
+                  {errors.username && (
+                    <p className="text-sm text-red-500">
+                      {errors.username.message}
+                    </p>
+                  )}
+                </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="fatherPhone">Father Phone *</Label>
-              <Input
-                id="fatherPhone"
-                {...register("fatherPhone")}
-                placeholder="Enter 10-digit mobile number"
-                maxLength={10}
-              />
-              {errors.fatherPhone && <p className="text-sm text-red-600">{errors.fatherPhone.message}</p>}
-            </div>
+                <div className="space-y-2">
+                  <Label htmlFor="password">Password *</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="Enter password for student login"
+                    {...register("password")}
+                    className={errors.password ? "border-red-500" : ""}
+                    disabled={loading}
+                  />
+                  {errors.password && (
+                    <p className="text-sm text-red-500">
+                      {errors.password.message}
+                    </p>
+                  )}
+                </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="phoneNumber">Student Phone</Label>
-              <Input
-                id="phoneNumber"
-                {...register("phoneNumber")}
-                placeholder="Enter student's mobile number (optional)"
-                maxLength={10}
-              />
-              {errors.phoneNumber && <p className="text-sm text-red-600">{errors.phoneNumber.message}</p>}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" {...register("email")} placeholder="Enter email address (optional)" type="email" />
-              {errors.email && <p className="text-sm text-red-600">{errors.email.message}</p>}
-            </div>
-          </div>
-
-          {/* Login Credentials */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="username">Username *</Label>
-              <Input id="username" {...register("username")} placeholder="Enter username for login" />
-              {errors.username && <p className="text-sm text-red-600">{errors.username.message}</p>}
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email Address</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="Enter email address (optional)"
+                    {...register("email")}
+                    className={errors.email ? "border-red-500" : ""}
+                    disabled={loading}
+                  />
+                  {errors.email && (
+                    <p className="text-sm text-red-500">
+                      {errors.email.message}
+                    </p>
+                  )}
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="password">Password *</Label>
-              <Input id="password" {...register("password")} placeholder="Enter password" type="password" />
-              {errors.password && <p className="text-sm text-red-600">{errors.password.message}</p>}
-            </div>
-          </div>
+            <Alert>
+              <UserPlus className="h-4 w-4" />
+              <AlertDescription>
+                Please ensure all required information is accurate. The username
+                and password will be used by the student to access the system.
+              </AlertDescription>
+            </Alert>
 
-          {/* Action Buttons */}
-          <div className="flex gap-4 pt-4">
-            <Button type="submit" disabled={loading} className="flex-1">
-              {loading ? (
-                <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                  Registering...
-                </>
-              ) : (
-                <>
-                  <Save className="h-4 w-4 mr-2" />
-                  Register Student
-                </>
-              )}
-            </Button>
-            <Button type="button" variant="outline" onClick={handleClear} className="flex-1 bg-transparent">
-              <RotateCcw className="h-4 w-4 mr-2" />
-              Clear Form
-            </Button>
-            {onCancel && (
-              <Button type="button" variant="outline" onClick={onCancel} className="flex-1 bg-transparent">
-                Cancel
+            {/* Action Buttons */}
+            <div className="flex gap-4 pt-6 border-t">
+              <Button type="submit" disabled={loading} className="flex-1">
+                {loading ? "Registering..." : "Register Student"}
               </Button>
-            )}
-          </div>
-        </form>
-      </CardContent>
-    </Card>
-  )
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleClear}
+                disabled={loading}
+                className="flex-1 bg-transparent"
+              >
+                Clear Form
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
 }
-
-export default StudentRegistrationForm

@@ -1,528 +1,472 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { studentRegistrationSchema, type StudentRegistrationData } from "@/lib/validations"
-import { studentsApi, classesApi } from "@/lib/api"
-import { useStore } from "@/store/useStore"
-import type { Student } from "@/types"
-import { Eye, Edit, Plus, Filter } from "lucide-react"
-import { toast } from "sonner"
-import { StudentRegistrationForm } from "./StudentRegistrationForm"
+import { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Loader2, Save, X, Eye, Edit } from "lucide-react";
+import { studentSchema, type StudentData } from "@/lib/validations";
+import { studentsApi, classesApi } from "@/lib/api";
+import type { Student, Class, Section } from "@/types";
+import { toast } from "sonner";
 
 interface StudentViewEditFormProps {
-  onStudentUpdate?: () => void
+  student: Student | null;
+  isOpen: boolean;
+  onClose: () => void;
+  onUpdate: () => void;
+  mode: "view" | "edit";
 }
 
-export default function StudentViewEditForm({ onStudentUpdate }: StudentViewEditFormProps) {
-  const { classes, sections, setClasses, setSections } = useStore()
-  const [students, setStudents] = useState<Student[]>([])
-  const [filteredStudents, setFilteredStudents] = useState<Student[]>([])
-  const [selectedClass, setSelectedClass] = useState("")
-  const [selectedSection, setSelectedSection] = useState("")
-  const [loading, setLoading] = useState(false)
-  const [viewModalOpen, setViewModalOpen] = useState(false)
-  const [editModalOpen, setEditModalOpen] = useState(false)
-  const [addModalOpen, setAddModalOpen] = useState(false)
-  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null)
-  const [filterApplied, setFilterApplied] = useState(false)
+export default function StudentViewEditForm({
+  student,
+  isOpen,
+  onClose,
+  onUpdate,
+  mode,
+}: StudentViewEditFormProps) {
+  const [isLoading, setIsLoading] = useState(false);
+  const [classes, setClasses] = useState<Class[]>([]);
+  const [sections, setSections] = useState<Section[]>([]);
 
   const {
     register,
     handleSubmit,
+    formState: { errors },
     reset,
     setValue,
     watch,
-    formState: { errors },
-  } = useForm<StudentRegistrationData>({
-    resolver: zodResolver(studentRegistrationSchema),
-  })
+  } = useForm<StudentData>({
+    resolver: zodResolver(studentSchema),
+  });
+
+  const selectedClassId = watch("class_id");
 
   useEffect(() => {
-    loadClasses()
-    loadStudents()
-  }, [])
-
-  useEffect(() => {
-    if (selectedClass) {
-      loadSections(selectedClass)
+    if (isOpen) {
+      loadClasses();
     }
-  }, [selectedClass])
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (selectedClassId) {
+      loadSections(selectedClassId);
+    }
+  }, [selectedClassId]);
+
+  useEffect(() => {
+    if (student && isOpen) {
+      reset({
+        full_name: student.full_name,
+        roll_number: student.roll_number,
+        class_id: student.class_id,
+        section_id: student.section_id,
+        father_name: student.father_name,
+        father_phone: student.father_phone,
+        phone_number: student.phone_number || "",
+        username: student.user_details?.username || "",
+        password: "", // Don't populate password for security
+        email: student.user_details?.email || "",
+      });
+    }
+  }, [student, isOpen, reset]);
 
   const loadClasses = async () => {
     try {
-      const response = await classesApi.getClasses()
-      setClasses(response.data.results || response.data)
+      const response = await classesApi.getAll();
+      const classesData = Array.isArray(response.data)
+        ? response.data
+        : Array.isArray(response.data?.results)
+        ? response.data.results
+        : [];
+      setClasses(classesData);
     } catch (error) {
-      console.error("Error loading classes:", error)
-      toast.error("Failed to load classes")
+      console.error("Error loading classes:", error);
+      toast.error("Failed to load classes");
+      setClasses([]);
     }
-  }
+  };
 
-  const loadSections = async (classId: string) => {
+  const loadSections = async (classId: number) => {
     try {
-      const response = await classesApi.getSections(classId)
-      setSections(response.data.results || response.data)
+      const response = await classesApi.getSections(classId);
+      const sectionsData = Array.isArray(response.data)
+        ? response.data
+        : Array.isArray(response.data?.results)
+        ? response.data.results
+        : [];
+      setSections(sectionsData);
     } catch (error) {
-      console.error("Error loading sections:", error)
-      toast.error("Failed to load sections")
+      console.error("Error loading sections:", error);
+      toast.error("Failed to load sections");
+      setSections([]);
     }
-  }
+  };
 
-  const loadStudents = async () => {
+  const onSubmit = async (data: StudentData) => {
+    if (!student) return;
+
+    setIsLoading(true);
     try {
-      const response = await studentsApi.getStudents()
-      const studentData = response.data.results || response.data
-      setStudents(studentData)
-      setFilteredStudents(studentData)
-    } catch (error) {
-      console.error("Error loading students:", error)
-      toast.error("Failed to load students")
-    }
-  }
-
-  const handleFilter = () => {
-    setLoading(true)
-    try {
-      let filtered = students
-
-      if (selectedClass) {
-        const selectedClassName = classes.find((c) => c.id.toString() === selectedClass)?.name
-        filtered = filtered.filter((student) => student.class_details?.name === selectedClassName)
+      // Remove password from update data if it's empty
+      const updateData: Partial<StudentData> = { ...data };
+      if (!updateData.password) {
+        delete (updateData as any).password;
       }
 
-      if (selectedSection) {
-        const selectedSectionName = sections.find((s) => s.id.toString() === selectedSection)?.name
-        filtered = filtered.filter((student) => student.section_details?.name === selectedSectionName)
-      }
-
-      setFilteredStudents(filtered)
-      setFilterApplied(true)
-      toast.success(`Found ${filtered.length} students`)
-    } catch (error) {
-      console.error("Error filtering students:", error)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleClear = () => {
-    setSelectedClass("")
-    setSelectedSection("")
-    setFilteredStudents(students)
-    setFilterApplied(false)
-    toast.success("Filters cleared")
-  }
-
-  const handleView = (student: Student) => {
-    setSelectedStudent(student)
-    setViewModalOpen(true)
-  }
-
-  const handleEdit = (student: Student) => {
-    setSelectedStudent(student)
-    const studentClass = classes.find((c) => c.name === student.class_details?.name)
-    const studentSection = sections.find((s) => s.name === student.section_details?.name)
-
-    reset({
-      name: student.full_name,
-      rollNumber: student.roll_number,
-      class: studentClass?.id.toString() || "",
-      section: studentSection?.id.toString() || "",
-      fatherName: student.father_name,
-      fatherPhone: student.father_phone,
-      phoneNumber: student.phone_number || "",
-      email: student.email || "",
-      username: student.user?.username || "",
-      password: "", // Don't pre-fill password
-    })
-    setEditModalOpen(true)
-  }
-
-  const onSubmitEdit = async (data: StudentRegistrationData) => {
-    if (!selectedStudent) return
-
-    setLoading(true)
-    try {
-      const updateData = {
-        full_name: data.name,
-        roll_number: data.rollNumber,
-        class_id: Number.parseInt(data.class),
-        section_id: Number.parseInt(data.section),
-        father_name: data.fatherName,
-        father_phone: data.fatherPhone,
-        phone_number: data.phoneNumber,
-        email: data.email,
-        ...(data.password && { password: data.password }), // Only include password if provided
-      }
-
-      await studentsApi.updateStudent(selectedStudent.id, updateData)
-      toast.success("Student updated successfully!")
-      setEditModalOpen(false)
-      loadStudents()
-      onStudentUpdate?.()
+      await studentsApi.update(student.id, updateData);
+      toast.success("Student updated successfully!");
+      onUpdate();
+      onClose();
     } catch (error: any) {
-      console.error("Error updating student:", error)
-      toast.error(error.response?.data?.message || "Failed to update student")
+      console.error("Error updating student:", error);
+      const errorMessage =
+        error.response?.data?.message ||
+        error.response?.data?.detail ||
+        "Update failed";
+      toast.error(errorMessage);
     } finally {
-      setLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
-  const handleAddStudent = () => {
-    setAddModalOpen(true)
-  }
+  const handleClose = () => {
+    reset();
+    onClose();
+  };
 
-  const handleAddSuccess = () => {
-    setAddModalOpen(false)
-    loadStudents()
-  }
+  if (!student) return null;
 
-  const getFilterSummary = () => {
-    if (!filterApplied) return "Showing all students"
+  const getClassName = (classId: number) => {
+    return classes.find((c) => c.id === classId)?.name || "Unknown";
+  };
 
-    const parts = []
-    if (selectedClass) {
-      const className = classes.find((c) => c.id.toString() === selectedClass)?.name
-      parts.push(`Class: ${className}`)
-    }
-    if (selectedSection) {
-      const sectionName = sections.find((s) => s.id.toString() === selectedSection)?.name
-      parts.push(`Section: ${sectionName}`)
-    }
-
-    return parts.length > 0
-      ? `Filtered by ${parts.join(", ")} - ${filteredStudents.length} students found`
-      : "Showing all students"
-  }
+  const getSectionName = (sectionId: number) => {
+    return sections.find((s) => s.id === sectionId)?.name || "Unknown";
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Header with Add Button */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Student Management</h1>
-          <p className="text-gray-600">View, edit, and manage student information</p>
-        </div>
-        <Button onClick={handleAddStudent} className="flex items-center gap-2">
-          <Plus className="h-4 w-4" />
-          Add Student
-        </Button>
-      </div>
+    <Dialog open={isOpen} onOpenChange={handleClose}>
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            {mode === "view" ? (
+              <>
+                <Eye className="h-5 w-5" />
+                View Student Details
+              </>
+            ) : (
+              <>
+                <Edit className="h-5 w-5" />
+                Edit Student Details
+              </>
+            )}
+          </DialogTitle>
+          <DialogDescription>
+            {mode === "view"
+              ? "Student information and details"
+              : "Update student information and save changes"}
+          </DialogDescription>
+        </DialogHeader>
 
-      {/* Filter Section */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Filter className="h-5 w-5" />
-            Filter Students
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-            <div className="space-y-2">
-              <Label>Class</Label>
-              <Select value={selectedClass} onValueChange={setSelectedClass}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select class" />
-                </SelectTrigger>
-                <SelectContent>
-                  {classes.map((cls) => (
-                    <SelectItem key={cls.id} value={cls.id.toString()}>
-                      {cls.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          {/* Personal Information */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-medium text-gray-900 border-b pb-2">
+              Personal Information
+            </h3>
 
-            <div className="space-y-2">
-              <Label>Section</Label>
-              <Select value={selectedSection} onValueChange={setSelectedSection}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select section" />
-                </SelectTrigger>
-                <SelectContent>
-                  {sections
-                    .filter((section) => section.class_id.toString() === selectedClass)
-                    .map((section) => (
-                      <SelectItem key={section.id} value={section.id.toString()}>
-                        {section.name}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="full_name">Full Name</Label>
+                <Input
+                  id="full_name"
+                  type="text"
+                  {...register("full_name")}
+                  className={errors.full_name ? "border-red-500" : ""}
+                  disabled={mode === "view" || isLoading}
+                  readOnly={mode === "view"}
+                />
+                {errors.full_name && (
+                  <p className="text-sm text-red-500">
+                    {errors.full_name.message}
+                  </p>
+                )}
+              </div>
 
-            <div className="flex items-end gap-2">
-              <Button onClick={handleFilter} disabled={loading} className="flex-1">
-                {loading ? "Loading..." : "Apply Filter"}
-              </Button>
-              <Button variant="outline" onClick={handleClear} className="flex-1 bg-transparent">
-                Clear
-              </Button>
+              <div className="space-y-2">
+                <Label htmlFor="roll_number">Roll Number</Label>
+                <Input
+                  id="roll_number"
+                  type="text"
+                  {...register("roll_number")}
+                  className={errors.roll_number ? "border-red-500" : ""}
+                  disabled={mode === "view" || isLoading}
+                  readOnly={mode === "view"}
+                />
+                {errors.roll_number && (
+                  <p className="text-sm text-red-500">
+                    {errors.roll_number.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="phone_number">Student's Mobile Number</Label>
+                <Input
+                  id="phone_number"
+                  type="tel"
+                  {...register("phone_number")}
+                  className={errors.phone_number ? "border-red-500" : ""}
+                  disabled={mode === "view" || isLoading}
+                  readOnly={mode === "view"}
+                />
+                {errors.phone_number && (
+                  <p className="text-sm text-red-500">
+                    {errors.phone_number.message}
+                  </p>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Filter Summary */}
-          <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
-            <p className="text-sm text-blue-800 font-medium">{getFilterSummary()}</p>
-          </div>
-        </CardContent>
-      </Card>
+          {/* Academic Information */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-medium text-gray-900 border-b pb-2">
+              Academic Information
+            </h3>
 
-      {/* Students Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Students List</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Roll Number
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Student Name
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Class
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Section
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Father Name
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {filteredStudents.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
-                      {filterApplied ? "No students found matching the selected filters" : "No students found"}
-                    </td>
-                  </tr>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="class_id">Class</Label>
+                {mode === "view" ? (
+                  <Input
+                    value={getClassName(student.class_id)}
+                    disabled
+                    readOnly
+                  />
                 ) : (
-                  filteredStudents.map((student) => (
-                    <tr key={student.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                        {student.roll_number}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{student.full_name}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {student.class_details?.name}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {student.section_details?.name}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{student.father_name}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                        <Button size="sm" variant="outline" onClick={() => handleView(student)}>
-                          <Eye className="h-4 w-4 mr-1" />
-                          View
-                        </Button>
-                        <Button size="sm" onClick={() => handleEdit(student)}>
-                          <Edit className="h-4 w-4 mr-1" />
-                          Edit
-                        </Button>
-                      </td>
-                    </tr>
-                  ))
+                  <Select
+                    onValueChange={(value) =>
+                      setValue("class_id", Number.parseInt(value))
+                    }
+                    defaultValue={student.class_id.toString()}
+                    disabled={isLoading}
+                  >
+                    <SelectTrigger
+                      className={errors.class_id ? "border-red-500" : ""}
+                    >
+                      <SelectValue placeholder="Select class" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {classes.map((cls) => (
+                        <SelectItem key={cls.id} value={cls.id.toString()}>
+                          {cls.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 )}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Add Student Modal */}
-      <Dialog open={addModalOpen} onOpenChange={setAddModalOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Add New Student</DialogTitle>
-          </DialogHeader>
-          <StudentRegistrationForm onSuccess={handleAddSuccess} onCancel={() => setAddModalOpen(false)} />
-        </DialogContent>
-      </Dialog>
-
-      {/* View Modal */}
-      <Dialog open={viewModalOpen} onOpenChange={setViewModalOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Student Details</DialogTitle>
-          </DialogHeader>
-          {selectedStudent && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label className="font-medium">Name:</Label>
-                  <p className="text-sm text-gray-600">{selectedStudent.full_name}</p>
-                </div>
-                <div>
-                  <Label className="font-medium">Roll Number:</Label>
-                  <p className="text-sm text-gray-600">{selectedStudent.roll_number}</p>
-                </div>
-                <div>
-                  <Label className="font-medium">Class:</Label>
-                  <p className="text-sm text-gray-600">{selectedStudent.class_details?.name}</p>
-                </div>
-                <div>
-                  <Label className="font-medium">Section:</Label>
-                  <p className="text-sm text-gray-600">{selectedStudent.section_details?.name}</p>
-                </div>
-                <div>
-                  <Label className="font-medium">Father Name:</Label>
-                  <p className="text-sm text-gray-600">{selectedStudent.father_name}</p>
-                </div>
-                <div>
-                  <Label className="font-medium">Father Phone:</Label>
-                  <p className="text-sm text-gray-600">{selectedStudent.father_phone}</p>
-                </div>
-                {selectedStudent.phone_number && (
-                  <div>
-                    <Label className="font-medium">Student Phone:</Label>
-                    <p className="text-sm text-gray-600">{selectedStudent.phone_number}</p>
-                  </div>
-                )}
-                {selectedStudent.email && (
-                  <div className="col-span-2">
-                    <Label className="font-medium">Email:</Label>
-                    <p className="text-sm text-gray-600">{selectedStudent.email}</p>
-                  </div>
+                {errors.class_id && (
+                  <p className="text-sm text-red-500">
+                    {errors.class_id.message}
+                  </p>
                 )}
               </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Modal */}
-      <Dialog open={editModalOpen} onOpenChange={setEditModalOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Edit Student</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleSubmit(onSubmitEdit)} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="edit-name">Student Name *</Label>
-                <Input id="edit-name" {...register("name")} placeholder="Enter student name" />
-                {errors.name && <p className="text-sm text-red-600">{errors.name.message}</p>}
-              </div>
 
               <div className="space-y-2">
-                <Label htmlFor="edit-rollNumber">Roll Number *</Label>
-                <Input id="edit-rollNumber" {...register("rollNumber")} placeholder="Roll number" />
-                {errors.rollNumber && <p className="text-sm text-red-600">{errors.rollNumber.message}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="edit-class">Class *</Label>
-                <Select value={watch("class")} onValueChange={(value) => setValue("class", value)}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select class" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {classes.map((cls) => (
-                      <SelectItem key={cls.id} value={cls.id.toString()}>
-                        {cls.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {errors.class && <p className="text-sm text-red-600">{errors.class.message}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="edit-section">Section *</Label>
-                <Select value={watch("section")} onValueChange={(value) => setValue("section", value)}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select section" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {sections
-                      .filter((section) => section.class_id.toString() === watch("class"))
-                      .map((section) => (
-                        <SelectItem key={section.id} value={section.id.toString()}>
+                <Label htmlFor="section_id">Section</Label>
+                {mode === "view" ? (
+                  <Input
+                    value={getSectionName(student.section_id)}
+                    disabled
+                    readOnly
+                  />
+                ) : (
+                  <Select
+                    onValueChange={(value) =>
+                      setValue("section_id", Number.parseInt(value))
+                    }
+                    defaultValue={student.section_id.toString()}
+                    disabled={isLoading || !selectedClassId}
+                  >
+                    <SelectTrigger
+                      className={errors.section_id ? "border-red-500" : ""}
+                    >
+                      <SelectValue placeholder="Select section" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {sections.map((section) => (
+                        <SelectItem
+                          key={section.id}
+                          value={section.id.toString()}
+                        >
                           {section.name}
                         </SelectItem>
                       ))}
-                  </SelectContent>
-                </Select>
-                {errors.section && <p className="text-sm text-red-600">{errors.section.message}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="edit-fatherName">Father Name *</Label>
-                <Input id="edit-fatherName" {...register("fatherName")} placeholder="Enter father's name" />
-                {errors.fatherName && <p className="text-sm text-red-600">{errors.fatherName.message}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="edit-fatherPhone">Father Phone *</Label>
-                <Input
-                  id="edit-fatherPhone"
-                  {...register("fatherPhone")}
-                  placeholder="Enter 10-digit mobile number"
-                  maxLength={10}
-                />
-                {errors.fatherPhone && <p className="text-sm text-red-600">{errors.fatherPhone.message}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="edit-phoneNumber">Student Phone</Label>
-                <Input
-                  id="edit-phoneNumber"
-                  {...register("phoneNumber")}
-                  placeholder="Enter student's mobile number"
-                  maxLength={10}
-                />
-                {errors.phoneNumber && <p className="text-sm text-red-600">{errors.phoneNumber.message}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="edit-email">Email</Label>
-                <Input id="edit-email" {...register("email")} placeholder="Enter email address" type="email" />
-                {errors.email && <p className="text-sm text-red-600">{errors.email.message}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="edit-username">Username *</Label>
-                <Input id="edit-username" {...register("username")} placeholder="Enter username" />
-                {errors.username && <p className="text-sm text-red-600">{errors.username.message}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="edit-password">Password (Leave blank to keep current)</Label>
-                <Input id="edit-password" {...register("password")} placeholder="Enter new password" type="password" />
-                {errors.password && <p className="text-sm text-red-600">{errors.password.message}</p>}
+                    </SelectContent>
+                  </Select>
+                )}
+                {errors.section_id && (
+                  <p className="text-sm text-red-500">
+                    {errors.section_id.message}
+                  </p>
+                )}
               </div>
             </div>
+          </div>
 
-            <div className="flex gap-4 pt-4">
-              <Button type="submit" disabled={loading} className="flex-1">
-                {loading ? "Updating..." : "Update"}
-              </Button>
-              <Button type="button" variant="outline" onClick={() => setEditModalOpen(false)} className="flex-1">
-                Cancel
-              </Button>
+          {/* Parent Information */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-medium text-gray-900 border-b pb-2">
+              Parent Information
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="father_name">Father's Name</Label>
+                <Input
+                  id="father_name"
+                  type="text"
+                  {...register("father_name")}
+                  className={errors.father_name ? "border-red-500" : ""}
+                  disabled={mode === "view" || isLoading}
+                  readOnly={mode === "view"}
+                />
+                {errors.father_name && (
+                  <p className="text-sm text-red-500">
+                    {errors.father_name.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="father_phone">Father's Mobile Number</Label>
+                <Input
+                  id="father_phone"
+                  type="tel"
+                  {...register("father_phone")}
+                  className={errors.father_phone ? "border-red-500" : ""}
+                  disabled={mode === "view" || isLoading}
+                  readOnly={mode === "view"}
+                />
+                {errors.father_phone && (
+                  <p className="text-sm text-red-500">
+                    {errors.father_phone.message}
+                  </p>
+                )}
+              </div>
             </div>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </div>
-  )
+          </div>
+
+          {/* Login Information */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-medium text-gray-900 border-b pb-2">
+              Login Information
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="username">Username</Label>
+                <Input
+                  id="username"
+                  type="text"
+                  {...register("username")}
+                  className={errors.username ? "border-red-500" : ""}
+                  disabled={mode === "view" || isLoading}
+                  readOnly={mode === "view"}
+                />
+                {errors.username && (
+                  <p className="text-sm text-red-500">
+                    {errors.username.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  {...register("email")}
+                  className={errors.email ? "border-red-500" : ""}
+                  disabled={mode === "view" || isLoading}
+                  readOnly={mode === "view"}
+                />
+                {errors.email && (
+                  <p className="text-sm text-red-500">{errors.email.message}</p>
+                )}
+              </div>
+
+              {mode === "edit" && (
+                <div className="space-y-2">
+                  <Label htmlFor="password">
+                    New Password (Leave blank to keep current)
+                  </Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    {...register("password")}
+                    className={errors.password ? "border-red-500" : ""}
+                    disabled={isLoading}
+                    placeholder="Enter new password or leave blank"
+                  />
+                  {errors.password && (
+                    <p className="text-sm text-red-500">
+                      {errors.password.message}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex justify-end space-x-2 pt-6 border-t">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleClose}
+              disabled={isLoading}
+            >
+              <X className="mr-2 h-4 w-4" />
+              {mode === "view" ? "Close" : "Cancel"}
+            </Button>
+
+            {mode === "edit" && (
+              <Button type="submit" disabled={isLoading}>
+                {isLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Updating...
+                  </>
+                ) : (
+                  <>
+                    <Save className="mr-2 h-4 w-4" />
+                    Update Student
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
 }

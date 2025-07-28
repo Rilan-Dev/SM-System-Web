@@ -1,187 +1,349 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { teacherSchema, type TeacherData } from "@/lib/validations"
-import { teachersApi } from "@/lib/api"
-import type { Teacher } from "@/types"
-import { Eye, Edit, Plus, Search } from "lucide-react"
-import toast from "react-hot-toast"
+import { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { toast } from "react-hot-toast";
+import { teachersApi } from "@/lib/api";
+import {
+  teacherSchema,
+  teacherUpdateSchema,
+  type TeacherData,
+  type TeacherUpdateData,
+} from "@/lib/validations";
+import type { Teacher, TeacherCreateData } from "@/types";
+import {
+  Plus,
+  Search,
+  Eye,
+  Edit,
+  X,
+  GraduationCap,
+  Loader2,
+} from "lucide-react";
 
-export default function TeacherManagementForm() {
-  const [teachers, setTeachers] = useState<Teacher[]>([])
-  const [filteredTeachers, setFilteredTeachers] = useState<Teacher[]>([])
-  const [searchTerm, setSearchTerm] = useState("")
-  const [loading, setLoading] = useState(false)
-  const [viewModalOpen, setViewModalOpen] = useState(false)
-  const [editModalOpen, setEditModalOpen] = useState(false)
-  const [addModalOpen, setAddModalOpen] = useState(false)
-  const [selectedTeacher, setSelectedTeacher] = useState<Teacher | null>(null)
-  const [filterApplied, setFilterApplied] = useState(false)
+interface TeacherManagementFormProps {
+  teachers: Teacher[];
+  loadTeachers: () => void;
+}
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<TeacherData>({
+export default function TeacherManagementForm({
+  teachers,
+  loadTeachers,
+}: TeacherManagementFormProps) {
+  const [filteredTeachers, setFilteredTeachers] = useState<Teacher[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isViewOpen, setIsViewOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [selectedTeacher, setSelectedTeacher] = useState<Teacher | null>(null);
+
+  // Filter states
+  const [filters, setFilters] = useState({
+    search: "",
+  });
+
+  // Forms
+  const addForm = useForm<TeacherData>({
     resolver: zodResolver(teacherSchema),
-  })
+    defaultValues: {
+      full_name: "",
+      phone_number: "",
+      father_or_husband_name: "",
+      father_or_husband_phone: "",
+      username: "",
+      password: "",
+      email: "",
+    },
+  });
 
+  const editForm = useForm<TeacherUpdateData>({
+    resolver: zodResolver(teacherUpdateSchema),
+    defaultValues: {
+      full_name: "",
+      phone_number: "",
+      father_or_husband_name: "",
+      father_or_husband_phone: "",
+      email: "",
+    },
+  });
+
+  // Initialize filtered teachers
   useEffect(() => {
-    loadTeachers()
-  }, [])
+    setFilteredTeachers(Array.isArray(teachers) ? teachers : []);
+  }, [teachers]);
 
-  const loadTeachers = async () => {
-    try {
-      const response = await teachersApi.getAll()
-      const teacherData = response.results || response
-      setTeachers(teacherData)
-      setFilteredTeachers(teacherData)
-    } catch (error) {
-      console.error("Error loading teachers:", error)
-      toast.error("Failed to load teachers")
+  // Filter teachers
+  useEffect(() => {
+    let filtered = Array.isArray(teachers) ? teachers : [];
+
+    if (filters.search) {
+      const searchLower = filters.search.toLowerCase();
+      filtered = filtered.filter(
+        (teacher) =>
+          teacher.full_name.toLowerCase().includes(searchLower) ||
+          teacher.phone_number.includes(filters.search) ||
+          (teacher.email && teacher.email.toLowerCase().includes(searchLower))
+      );
     }
-  }
 
-  const handleSearch = () => {
-    setLoading(true)
+    setFilteredTeachers(filtered);
+  }, [teachers, filters]);
+
+  // Handle add teacher
+  const handleAddTeacher = async (data: TeacherData) => {
+    setSubmitting(true);
     try {
-      let filtered = teachers
+      const teacherData: TeacherCreateData = {
+        full_name: data.full_name,
+        phone_number: data.phone_number,
+        father_or_husband_name: data.father_or_husband_name,
+        father_or_husband_phone: data.father_or_husband_phone,
+        username: data.username,
+        password: data.password,
+        email:
+          data.email ||
+          `${data.full_name.toLowerCase().replace(/\s+/g, ".")}@tnschool.com`,
+      };
 
-      if (searchTerm.trim()) {
-        const search = searchTerm.toLowerCase()
-        filtered = teachers.filter(
-          (teacher) =>
-            teacher.full_name.toLowerCase().includes(search) ||
-            teacher.phone_number.includes(search) ||
-            (teacher.subject && teacher.subject.toLowerCase().includes(search)),
-        )
-      }
-
-      setFilteredTeachers(filtered)
-      setFilterApplied(!!searchTerm.trim())
-      toast.success(`Found ${filtered.length} teachers`)
-    } catch (error) {
-      console.error("Error searching teachers:", error)
+      await teachersApi.create(teacherData);
+      toast.success("Teacher added successfully!");
+      addForm.reset();
+      setIsAddOpen(false);
+      loadTeachers(); // Reload the data
+    } catch (error: any) {
+      console.error("Error adding teacher:", error);
+      toast.error(error.response?.data?.message || "Failed to add teacher");
     } finally {
-      setLoading(false)
+      setSubmitting(false);
     }
-  }
+  };
 
-  const handleClear = () => {
-    setSearchTerm("")
-    setFilteredTeachers(teachers)
-    setFilterApplied(false)
-    toast.success("Search cleared")
-  }
+  // Handle edit teacher
+  const handleEditTeacher = async (data: TeacherUpdateData) => {
+    if (!selectedTeacher) return;
 
+    setSubmitting(true);
+    try {
+      await teachersApi.update(selectedTeacher.id, data);
+      toast.success("Teacher updated successfully!");
+      setIsEditOpen(false);
+      setSelectedTeacher(null);
+      loadTeachers(); // Reload the data
+    } catch (error: any) {
+      console.error("Error updating teacher:", error);
+      toast.error(error.response?.data?.message || "Failed to update teacher");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Handle view
   const handleView = (teacher: Teacher) => {
-    setSelectedTeacher(teacher)
-    setViewModalOpen(true)
-  }
+    setSelectedTeacher(teacher);
+    setIsViewOpen(true);
+  };
 
-  const handleEdit = (teacher: Teacher) => {
-    setSelectedTeacher(teacher)
-    reset({
-      name: teacher.full_name,
-      phone: teacher.phone_number,
-      fatherOrHusbandName: teacher.father_or_husband_name,
-      fatherOrHusbandPhone: teacher.father_or_husband_phone,
-      subject: teacher.subject || "",
-    })
-    setEditModalOpen(true)
-  }
+  // Handle edit dialog
+  const handleEditDialog = (teacher: Teacher) => {
+    setSelectedTeacher(teacher);
+    editForm.reset({
+      full_name: teacher.full_name,
+      phone_number: teacher.phone_number,
+      father_or_husband_name: teacher.father_or_husband_name,
+      father_or_husband_phone: teacher.father_or_husband_phone,
+      email: teacher.email || "",
+    });
+    setIsEditOpen(true);
+  };
 
-  const handleAdd = () => {
-    reset({
-      name: "",
-      phone: "",
-      fatherOrHusbandName: "",
-      fatherOrHusbandPhone: "",
-      subject: "",
-    })
-    setAddModalOpen(true)
-  }
+  // Clear filters
+  const clearFilters = () => {
+    setFilters({
+      search: "",
+    });
+  };
 
-  const onSubmitAdd = async (data: TeacherData) => {
-    setLoading(true)
-    try {
-      const teacherData = {
-        full_name: data.name,
-        phone_number: data.phone,
-        father_or_husband_name: data.fatherOrHusbandName,
-        father_or_husband_phone: data.fatherOrHusbandPhone,
-        subject: data.subject,
-        email: `${data.name.toLowerCase().replace(/\s+/g, ".")}@tnschool.com`,
-      }
-
-      await teachersApi.create(teacherData)
-      toast.success("Teacher added successfully!")
-      setAddModalOpen(false)
-      loadTeachers()
-    } catch (error: any) {
-      console.error("Error adding teacher:", error)
-      toast.error(error.response?.data?.message || "Failed to add teacher")
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const onSubmitEdit = async (data: TeacherData) => {
-    if (!selectedTeacher) return
-
-    setLoading(true)
-    try {
-      const updateData = {
-        full_name: data.name,
-        phone_number: data.phone,
-        father_or_husband_name: data.fatherOrHusbandName,
-        father_or_husband_phone: data.fatherOrHusbandPhone,
-        subject: data.subject,
-      }
-
-      await teachersApi.update(selectedTeacher.id, updateData)
-      toast.success("Teacher updated successfully!")
-      setEditModalOpen(false)
-      loadTeachers()
-    } catch (error: any) {
-      console.error("Error updating teacher:", error)
-      toast.error(error.response?.data?.message || "Failed to update teacher")
-    } finally {
-      setLoading(false)
-    }
-  }
-
+  // Get filter summary
   const getFilterSummary = () => {
-    if (!filterApplied) return "Showing all teachers"
-
-    return searchTerm.trim()
-      ? `Search results for "${searchTerm}" - ${filteredTeachers.length} teachers found`
-      : "Showing all teachers"
-  }
+    if (filters.search) {
+      return `Search: "${filters.search}"`;
+    }
+    return "All Teachers";
+  };
 
   return (
     <div className="space-y-6">
-      {/* Header with Add Button */}
+      {/* Header */}
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Teacher Management</h1>
-          <p className="text-gray-600">Add, view, and manage teacher information</p>
+          <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2">
+            <GraduationCap className="h-8 w-8" />
+            Teacher Management
+          </h1>
+          <p className="text-gray-600">
+            Add new teachers and manage existing records
+          </p>
         </div>
-        <Button onClick={handleAdd} className="flex items-center gap-2">
-          <Plus className="h-4 w-4" />
-          Add Teacher
-        </Button>
+        <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+          <DialogTrigger asChild>
+            <Button className="flex items-center gap-2">
+              <Plus className="h-4 w-4" />
+              Add Teacher
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Add New Teacher</DialogTitle>
+            </DialogHeader>
+            <form
+              onSubmit={addForm.handleSubmit(handleAddTeacher)}
+              className="space-y-4"
+            >
+              <div>
+                <Label htmlFor="full_name">Full Name *</Label>
+                <Input
+                  id="full_name"
+                  {...addForm.register("full_name")}
+                  placeholder="Enter teacher name"
+                />
+                {addForm.formState.errors.full_name && (
+                  <p className="text-sm text-red-600">
+                    {addForm.formState.errors.full_name.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <Label htmlFor="phone_number">Phone Number *</Label>
+                <Input
+                  id="phone_number"
+                  {...addForm.register("phone_number")}
+                  placeholder="Enter 10-digit phone number"
+                  maxLength={10}
+                />
+                {addForm.formState.errors.phone_number && (
+                  <p className="text-sm text-red-600">
+                    {addForm.formState.errors.phone_number.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <Label htmlFor="father_or_husband_name">
+                  Father/Husband Name *
+                </Label>
+                <Input
+                  id="father_or_husband_name"
+                  {...addForm.register("father_or_husband_name")}
+                  placeholder="Enter father/husband name"
+                />
+                {addForm.formState.errors.father_or_husband_name && (
+                  <p className="text-sm text-red-600">
+                    {addForm.formState.errors.father_or_husband_name.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <Label htmlFor="father_or_husband_phone">
+                  Father/Husband Phone *
+                </Label>
+                <Input
+                  id="father_or_husband_phone"
+                  {...addForm.register("father_or_husband_phone")}
+                  placeholder="Enter 10-digit phone number"
+                  maxLength={10}
+                />
+                {addForm.formState.errors.father_or_husband_phone && (
+                  <p className="text-sm text-red-600">
+                    {addForm.formState.errors.father_or_husband_phone.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <Label htmlFor="username">Username *</Label>
+                <Input
+                  id="username"
+                  {...addForm.register("username")}
+                  placeholder="Enter username"
+                />
+                {addForm.formState.errors.username && (
+                  <p className="text-sm text-red-600">
+                    {addForm.formState.errors.username.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <Label htmlFor="password">Password *</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  {...addForm.register("password")}
+                  placeholder="Enter password"
+                />
+                {addForm.formState.errors.password && (
+                  <p className="text-sm text-red-600">
+                    {addForm.formState.errors.password.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  {...addForm.register("email")}
+                  placeholder="Enter email (optional)"
+                />
+                {addForm.formState.errors.email && (
+                  <p className="text-sm text-red-600">
+                    {addForm.formState.errors.email.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex gap-2">
+                <Button type="submit" className="flex-1" disabled={submitting}>
+                  {submitting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Adding...
+                    </>
+                  ) : (
+                    "Add Teacher"
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => addForm.reset()}
+                  className="flex-1"
+                  disabled={submitting}
+                >
+                  Clear
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
       </div>
 
-      {/* Search Section */}
+      {/* Search and Filters */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -190,30 +352,41 @@ export default function TeacherManagementForm() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex gap-4 mb-4">
-            <div className="flex-1 space-y-2">
-              <Label>Search by Name, Phone, or Subject</Label>
-              <Input
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Enter teacher name, phone number, or subject..."
-                onKeyPress={(e) => e.key === "Enter" && handleSearch()}
-              />
+          <div className="flex gap-4">
+            <div className="flex-1">
+              <Label htmlFor="search">Search by Name, Phone, or Email</Label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Input
+                  id="search"
+                  placeholder="Search teachers..."
+                  value={filters.search}
+                  onChange={(e) =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      search: e.target.value,
+                    }))
+                  }
+                  className="pl-10"
+                />
+              </div>
             </div>
-            <div className="flex items-end gap-2">
-              <Button onClick={handleSearch} disabled={loading} className="flex items-center gap-2">
-                <Search className="h-4 w-4" />
-                {loading ? "Searching..." : "Search"}
-              </Button>
-              <Button variant="outline" onClick={handleClear} className="bg-transparent">
+            <div className="flex items-end">
+              <Button variant="outline" onClick={clearFilters}>
+                <X className="h-4 w-4 mr-2" />
                 Clear
               </Button>
             </div>
           </div>
 
-          {/* Search Summary */}
-          <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
-            <p className="text-sm text-blue-800 font-medium">{getFilterSummary()}</p>
+          {/* Filter Summary */}
+          <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+            <p className="text-sm text-gray-600">
+              <span className="font-medium">Showing:</span> {getFilterSummary()}
+              <span className="ml-2 font-medium">
+                ({filteredTeachers.length} teachers)
+              </span>
+            </p>
           </div>
         </CardContent>
       </Card>
@@ -223,136 +396,79 @@ export default function TeacherManagementForm() {
         <CardHeader>
           <CardTitle>Teachers List</CardTitle>
         </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Name
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Phone Number
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Subject
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Father/Husband Name
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {filteredTeachers.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-6 py-8 text-center text-gray-500">
-                      {filterApplied ? "No teachers found matching your search" : "No teachers found"}
-                    </td>
+        <CardContent>
+          {filteredTeachers.length === 0 ? (
+            <div className="text-center py-8">
+              <GraduationCap className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+              <p className="text-gray-500">
+                {filters.search
+                  ? "No teachers found matching your search criteria."
+                  : "No teachers found."}
+              </p>
+              {filters.search && (
+                <Button
+                  variant="outline"
+                  onClick={clearFilters}
+                  className="mt-2 bg-transparent"
+                >
+                  Clear search to see all teachers
+                </Button>
+              )}
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="border-b">
+                    <th className="text-left p-3 font-medium">Name</th>
+                    <th className="text-left p-3 font-medium">Phone</th>
+                    <th className="text-left p-3 font-medium">Email</th>
+                    <th className="text-left p-3 font-medium">
+                      Father/Husband
+                    </th>
+                    <th className="text-left p-3 font-medium">Actions</th>
                   </tr>
-                ) : (
-                  filteredTeachers.map((teacher) => (
-                    <tr key={teacher.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                        {teacher.full_name}
+                </thead>
+                <tbody>
+                  {filteredTeachers.map((teacher) => (
+                    <tr key={teacher.id} className="border-b hover:bg-gray-50">
+                      <td className="p-3 font-medium">{teacher.full_name}</td>
+                      <td className="p-3">{teacher.phone_number}</td>
+                      <td className="p-3 text-sm text-gray-600">
+                        {teacher.email || "N/A"}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{teacher.phone_number}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{teacher.subject || "N/A"}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      <td className="p-3 text-sm">
                         {teacher.father_or_husband_name}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                        <Button size="sm" variant="outline" onClick={() => handleView(teacher)}>
-                          <Eye className="h-4 w-4 mr-1" />
-                          View
-                        </Button>
-                        <Button size="sm" onClick={() => handleEdit(teacher)}>
-                          <Edit className="h-4 w-4 mr-1" />
-                          Edit
-                        </Button>
+                      <td className="p-3">
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleView(teacher)}
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleEditDialog(teacher)}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </CardContent>
       </Card>
 
-      {/* Add Teacher Modal */}
-      <Dialog open={addModalOpen} onOpenChange={setAddModalOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Add New Teacher</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleSubmit(onSubmitAdd)} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="add-name">Teacher Name *</Label>
-                <Input id="add-name" {...register("name")} placeholder="Enter teacher name" />
-                {errors.name && <p className="text-sm text-red-600">{errors.name.message}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="add-phone">Phone Number *</Label>
-                <Input
-                  id="add-phone"
-                  {...register("phone")}
-                  placeholder="Enter 10-digit mobile number"
-                  maxLength={10}
-                />
-                {errors.phone && <p className="text-sm text-red-600">{errors.phone.message}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="add-fatherOrHusbandName">Father/Husband Name *</Label>
-                <Input
-                  id="add-fatherOrHusbandName"
-                  {...register("fatherOrHusbandName")}
-                  placeholder="Enter father/husband name"
-                />
-                {errors.fatherOrHusbandName && (
-                  <p className="text-sm text-red-600">{errors.fatherOrHusbandName.message}</p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="add-fatherOrHusbandPhone">Father/Husband Phone *</Label>
-                <Input
-                  id="add-fatherOrHusbandPhone"
-                  {...register("fatherOrHusbandPhone")}
-                  placeholder="Enter 10-digit mobile number"
-                  maxLength={10}
-                />
-                {errors.fatherOrHusbandPhone && (
-                  <p className="text-sm text-red-600">{errors.fatherOrHusbandPhone.message}</p>
-                )}
-              </div>
-
-              <div className="col-span-2 space-y-2">
-                <Label htmlFor="add-subject">Subject</Label>
-                <Input id="add-subject" {...register("subject")} placeholder="Enter subject (optional)" />
-                {errors.subject && <p className="text-sm text-red-600">{errors.subject.message}</p>}
-              </div>
-            </div>
-
-            <div className="flex gap-4 pt-4">
-              <Button type="submit" disabled={loading} className="flex-1">
-                {loading ? "Adding..." : "Add Teacher"}
-              </Button>
-              <Button type="button" variant="outline" onClick={() => setAddModalOpen(false)} className="flex-1">
-                Cancel
-              </Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* View Modal */}
-      <Dialog open={viewModalOpen} onOpenChange={setViewModalOpen}>
+      {/* View Teacher Dialog */}
+      <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Teacher Details</DialogTitle>
@@ -361,99 +477,162 @@ export default function TeacherManagementForm() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label className="font-medium">Name:</Label>
-                  <p className="text-sm text-gray-600">{selectedTeacher.full_name}</p>
+                  <Label>Full Name</Label>
+                  <p className="font-medium">{selectedTeacher.full_name}</p>
                 </div>
                 <div>
-                  <Label className="font-medium">Phone Number:</Label>
-                  <p className="text-sm text-gray-600">{selectedTeacher.phone_number}</p>
+                  <Label>Phone Number</Label>
+                  <p className="font-medium">{selectedTeacher.phone_number}</p>
                 </div>
                 <div>
-                  <Label className="font-medium">Subject:</Label>
-                  <p className="text-sm text-gray-600">{selectedTeacher.subject || "N/A"}</p>
+                  <Label>Email</Label>
+                  <p className="font-medium">
+                    {selectedTeacher.email || "N/A"}
+                  </p>
                 </div>
                 <div>
-                  <Label className="font-medium">Father/Husband Name:</Label>
-                  <p className="text-sm text-gray-600">{selectedTeacher.father_or_husband_name}</p>
+                  <Label>Username</Label>
+                  <p className="font-medium">
+                    {selectedTeacher.user_details?.username || "N/A"}
+                  </p>
                 </div>
-                <div className="col-span-2">
-                  <Label className="font-medium">Father/Husband Phone:</Label>
-                  <p className="text-sm text-gray-600">{selectedTeacher.father_or_husband_phone}</p>
+                <div>
+                  <Label>Father/Husband Name</Label>
+                  <p className="font-medium">
+                    {selectedTeacher.father_or_husband_name}
+                  </p>
                 </div>
-                {selectedTeacher.email && (
-                  <div className="col-span-2">
-                    <Label className="font-medium">Email:</Label>
-                    <p className="text-sm text-gray-600">{selectedTeacher.email}</p>
-                  </div>
-                )}
+                <div>
+                  <Label>Father/Husband Phone</Label>
+                  <p className="font-medium">
+                    {selectedTeacher.father_or_husband_phone}
+                  </p>
+                </div>
+                <div>
+                  <Label>Created At</Label>
+                  <p className="font-medium">
+                    {new Date(selectedTeacher.created_at).toLocaleDateString()}
+                  </p>
+                </div>
+                <div>
+                  <Label>Status</Label>
+                  <p className="font-medium">
+                    <span
+                      className={`px-2 py-1 rounded-full text-xs ${
+                        selectedTeacher.user_details?.is_active
+                          ? "bg-green-100 text-green-800"
+                          : "bg-red-100 text-red-800"
+                      }`}
+                    >
+                      {selectedTeacher.user_details?.is_active
+                        ? "Active"
+                        : "Inactive"}
+                    </span>
+                  </p>
+                </div>
               </div>
             </div>
           )}
         </DialogContent>
       </Dialog>
 
-      {/* Edit Modal */}
-      <Dialog open={editModalOpen} onOpenChange={setEditModalOpen}>
-        <DialogContent className="max-w-2xl">
+      {/* Edit Teacher Dialog */}
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Edit Teacher</DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleSubmit(onSubmitEdit)} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="edit-name">Teacher Name *</Label>
-                <Input id="edit-name" {...register("name")} placeholder="Enter teacher name" />
-                {errors.name && <p className="text-sm text-red-600">{errors.name.message}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="edit-phone">Phone Number *</Label>
-                <Input
-                  id="edit-phone"
-                  {...register("phone")}
-                  placeholder="Enter 10-digit mobile number"
-                  maxLength={10}
-                />
-                {errors.phone && <p className="text-sm text-red-600">{errors.phone.message}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="edit-fatherOrHusbandName">Father/Husband Name *</Label>
-                <Input
-                  id="edit-fatherOrHusbandName"
-                  {...register("fatherOrHusbandName")}
-                  placeholder="Enter father/husband name"
-                />
-                {errors.fatherOrHusbandName && (
-                  <p className="text-sm text-red-600">{errors.fatherOrHusbandName.message}</p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="edit-fatherOrHusbandPhone">Father/Husband Phone *</Label>
-                <Input
-                  id="edit-fatherOrHusbandPhone"
-                  {...register("fatherOrHusbandPhone")}
-                  placeholder="Enter 10-digit mobile number"
-                  maxLength={10}
-                />
-                {errors.fatherOrHusbandPhone && (
-                  <p className="text-sm text-red-600">{errors.fatherOrHusbandPhone.message}</p>
-                )}
-              </div>
-
-              <div className="col-span-2 space-y-2">
-                <Label htmlFor="edit-subject">Subject</Label>
-                <Input id="edit-subject" {...register("subject")} placeholder="Enter subject (optional)" />
-                {errors.subject && <p className="text-sm text-red-600">{errors.subject.message}</p>}
-              </div>
+          <form
+            onSubmit={editForm.handleSubmit(handleEditTeacher)}
+            className="space-y-4"
+          >
+            <div>
+              <Label htmlFor="edit_full_name">Full Name *</Label>
+              <Input id="edit_full_name" {...editForm.register("full_name")} />
+              {editForm.formState.errors.full_name && (
+                <p className="text-sm text-red-600">
+                  {editForm.formState.errors.full_name.message}
+                </p>
+              )}
             </div>
 
-            <div className="flex gap-4 pt-4">
-              <Button type="submit" disabled={loading} className="flex-1">
-                {loading ? "Updating..." : "Update Teacher"}
+            <div>
+              <Label htmlFor="edit_phone_number">Phone Number *</Label>
+              <Input
+                id="edit_phone_number"
+                {...editForm.register("phone_number")}
+                maxLength={10}
+              />
+              {editForm.formState.errors.phone_number && (
+                <p className="text-sm text-red-600">
+                  {editForm.formState.errors.phone_number.message}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="edit_father_or_husband_name">
+                Father/Husband Name *
+              </Label>
+              <Input
+                id="edit_father_or_husband_name"
+                {...editForm.register("father_or_husband_name")}
+              />
+              {editForm.formState.errors.father_or_husband_name && (
+                <p className="text-sm text-red-600">
+                  {editForm.formState.errors.father_or_husband_name.message}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="edit_father_or_husband_phone">
+                Father/Husband Phone *
+              </Label>
+              <Input
+                id="edit_father_or_husband_phone"
+                {...editForm.register("father_or_husband_phone")}
+                maxLength={10}
+              />
+              {editForm.formState.errors.father_or_husband_phone && (
+                <p className="text-sm text-red-600">
+                  {editForm.formState.errors.father_or_husband_phone.message}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="edit_email">Email</Label>
+              <Input
+                id="edit_email"
+                type="email"
+                {...editForm.register("email")}
+              />
+              {editForm.formState.errors.email && (
+                <p className="text-sm text-red-600">
+                  {editForm.formState.errors.email.message}
+                </p>
+              )}
+            </div>
+
+            <div className="flex gap-2">
+              <Button type="submit" className="flex-1" disabled={submitting}>
+                {submitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Updating...
+                  </>
+                ) : (
+                  "Update"
+                )}
               </Button>
-              <Button type="button" variant="outline" onClick={() => setEditModalOpen(false)} className="flex-1">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsEditOpen(false)}
+                className="flex-1"
+                disabled={submitting}
+              >
                 Cancel
               </Button>
             </div>
@@ -461,5 +640,5 @@ export default function TeacherManagementForm() {
         </DialogContent>
       </Dialog>
     </div>
-  )
+  );
 }

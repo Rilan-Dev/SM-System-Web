@@ -1,270 +1,301 @@
-import axios from "axios"
+import axios from "axios";
+import type {
+  User,
+  Student,
+  Teacher,
+  Class,
+  Section,
+  AcademicYear,
+  Attendance,
+  Payment,
+  MedicalRecord,
+  LoginCredentials,
+  AuthResponse,
+  StudentFilters,
+  TeacherFilters,
+  AttendanceFilters,
+  PaymentFilters,
+  PaginatedResponse,
+  TeacherCreateData,
+  TeacherUpdateData,
+} from "@/types";
+import { TeacherData } from "./validations";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api"
-
-// Create axios instance
+// Create axios instance with base configuration
 const api = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api",
   headers: {
     "Content-Type": "application/json",
   },
-})
+});
+
+// Generic API response type
+interface ApiResponse<T> {
+  data: {
+    results: T[];
+    count: number;
+    next?: string;
+    previous?: string;
+  };
+}
+
+interface SingleApiResponse<T> {
+  data: T;
+}
 
 // Request interceptor to add auth token
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("access_token")
+    const token = localStorage.getItem("access_token");
     if (token) {
-      config.headers.Authorization = `Bearer ${token}`
+      config.headers.Authorization = `Bearer ${token}`;
     }
-    return config
+    return config;
   },
   (error) => {
-    return Promise.reject(error)
-  },
-)
+    return Promise.reject(error);
+  }
+);
 
 // Response interceptor to handle token refresh
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config
+    const originalRequest = error.config;
 
     if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true
+      originalRequest._retry = true;
 
-      try {
-        const refreshToken = localStorage.getItem("refresh_token")
-        if (refreshToken) {
-          const response = await axios.post(`${API_BASE_URL}/auth/token/refresh/`, {
-            refresh: refreshToken,
-          })
+      const refreshToken = localStorage.getItem("refresh_token");
+      if (refreshToken) {
+        try {
+          const response = await axios.post(
+            `${api.defaults.baseURL}/auth/token/refresh/`,
+            {
+              refresh: refreshToken,
+            }
+          );
 
-          const { access } = response.data
-          localStorage.setItem("access_token", access)
+          const { access } = response.data;
+          localStorage.setItem("access_token", access);
 
-          // Retry the original request
-          originalRequest.headers.Authorization = `Bearer ${access}`
-          return api(originalRequest)
+          return api(originalRequest);
+        } catch (refreshError) {
+          localStorage.removeItem("access_token");
+          localStorage.removeItem("refresh_token");
+          window.location.href = "/login";
         }
-      } catch (refreshError) {
-        // Refresh failed, redirect to login
-        localStorage.removeItem("access_token")
-        localStorage.removeItem("refresh_token")
-        window.location.href = "/login"
       }
     }
 
-    return Promise.reject(error)
-  },
-)
+    return Promise.reject(error);
+  }
+);
 
 // Auth API
 export const authApi = {
-  login: async (credentials: { username: string; password: string }) => {
-    const response = await api.post("/auth/login/", credentials)
-    return response
-  },
-  logout: async () => {
-    const refreshToken = localStorage.getItem("refresh_token")
-    if (refreshToken) {
-      await api.post("/auth/logout/", { refresh: refreshToken })
-    }
-    localStorage.removeItem("access_token")
-    localStorage.removeItem("refresh_token")
-  },
-  refreshToken: async (refresh: string) => {
-    const response = await api.post("/auth/token/refresh/", { refresh })
-    return response
-  },
-}
+  login: (credentials: LoginCredentials) =>
+    api.post<AuthResponse>("/auth/login/", credentials),
+
+  logout: () => api.post("/auth/logout/"),
+
+  refreshToken: (refresh: string) =>
+    api.post("/auth/token/refresh/", { refresh }),
+
+  getProfile: () => api.get<User>("/auth/profile/"),
+};
 
 // Students API
 export const studentsApi = {
-  getStudents: async (params?: any) => {
-    const response = await api.get("/students/students/", { params })
-    return response
-  },
-  getStudent: async (id: number) => {
-    const response = await api.get(`/students/students/${id}/`)
-    return response
-  },
-  createStudent: async (data: any) => {
-    const response = await api.post("/students/students/", data)
-    return response
-  },
-  updateStudent: async (id: number, data: any) => {
-    const response = await api.patch(`/students/students/${id}/`, data)
-    return response
-  },
-  deleteStudent: async (id: number) => {
-    const response = await api.delete(`/students/students/${id}/`)
-    return response
-  },
-}
+  getAll: (filters?: StudentFilters) =>
+    api.get<PaginatedResponse<Student>>("/students/students/", {
+      params: filters,
+    }),
 
-// Teachers API
+  getById: (id: number) => api.get<Student>(`/students/students/${id}/`),
+
+  create: (data: Partial<Student>) =>
+    api.post<Student>("/students/students/", data),
+
+  update: (id: number, data: Partial<Student>) =>
+    api.patch<Student>(`/students/students/${id}/`, data),
+
+  delete: (id: number) => api.delete(`/students/students/${id}/`),
+};
+
+// Teachers API - Updated to match Django endpoints
 export const teachersApi = {
-  getTeachers: async (params?: any) => {
-    const response = await api.get("/teachers/teachers/", { params })
-    return response
-  },
-  getTeacher: async (id: number) => {
-    const response = await api.get(`/teachers/teachers/${id}/`)
-    return response
-  },
-  createTeacher: async (data: any) => {
-    const response = await api.post("/teachers/teachers/", data)
-    return response
-  },
-  updateTeacher: async (id: number, data: any) => {
-    const response = await api.patch(`/teachers/teachers/${id}/`, data)
-    return response
-  },
-  deleteTeacher: async (id: number) => {
-    const response = await api.delete(`/teachers/teachers/${id}/`)
-    return response
-  },
-}
+  getAll: (filters?: TeacherFilters) =>
+    api.get<PaginatedResponse<Teacher>>("/teachers/teachers/", {
+      params: filters,
+    }),
 
-// Sections API
-export const sectionsApi = {
-  getAll: (params?: any) => api.get("/classes/sections/", { params }),
+  getById: (id: number) => api.get<Teacher>(`/teachers/teachers/${id}/`),
 
-  getById: (id: string) => api.get(`/classes/sections/${id}/`),
+  create: (data: TeacherData) => api.post<Teacher>("/teachers/teachers/", data),
 
-  create: (data: any) => api.post("/classes/sections/", data),
+  update: (id: number, data: TeacherUpdateData) =>
+    api.patch<Teacher>(`/teachers/teachers/${id}/`, data),
 
-  update: (id: string, data: any) => api.patch(`/classes/sections/${id}/`, data),
-
-  delete: (id: string) => api.delete(`/classes/sections/${id}/`),
-}
+  delete: (id: number) => api.delete(`/teachers/teachers/${id}/`),
+};
 
 // Classes API
 export const classesApi = {
-  getClasses: async (params?: any) => {
-    const response = await api.get("/classes/classes/", { params })
-    return response
-  },
-  getClass: async (id: number) => {
-    const response = await api.get(`/classes/classes/${id}/`)
-    return response
-  },
-  getSections: async (params?: any) => {
-    const response = await api.get("/classes/sections/", { params })
-    return response
-  },
-  getSection: async (id: number) => {
-    const response = await api.get(`/classes/sections/${id}/`)
-    return response
-  },
-  getAcademicYears: async () => {
-    const response = await api.get("/classes/academic-years/")
-    return response
-  },
-}
+  getAll: () => api.get<PaginatedResponse<Class>>("/classes/classes/"),
+
+  getById: (id: number) => api.get<Class>(`/classes/classes/${id}/`),
+
+  create: (data: Partial<Class>) => api.post<Class>("/classes/classes/", data),
+
+  update: (id: number, data: Partial<Class>) =>
+    api.patch<Class>(`/classes/classes/${id}/`, data),
+
+  delete: (id: number) => api.delete(`/classes/classes/${id}/`),
+
+  getSections: (classId: number) =>
+    api.get<PaginatedResponse<Section>>(
+      `/classes/classes/${classId}/sections/`
+    ),
+};
+
+// Sections API
+export const sectionsApi = {
+  getAll: () => api.get<PaginatedResponse<Section>>("/classes/sections/"),
+
+  getById: (id: number) => api.get<Section>(`/classes/sections/${id}/`),
+
+  create: (data: Partial<Section>) =>
+    api.post<Section>("/classes/sections/", data),
+
+  update: (id: number, data: Partial<Section>) =>
+    api.patch<Section>(`/classes/sections/${id}/`, data),
+
+  delete: (id: number) => api.delete(`/classes/sections/${id}/`),
+};
+
+// Academic Years API
+export const academicYearsApi = {
+  getAll: () => api.get<PaginatedResponse<AcademicYear>>("/academic-years/"),
+
+  getCurrent: () => api.get<AcademicYear>("/academic-years/current/"),
+
+  create: (data: Partial<AcademicYear>) =>
+    api.post<AcademicYear>("/academic-years/", data),
+
+  update: (id: number, data: Partial<AcademicYear>) =>
+    api.patch<AcademicYear>(`/academic-years/${id}/`, data),
+};
 
 // Attendance API
 export const attendanceApi = {
-  getAttendance: async (params?: any) => {
-    const response = await api.get("/attendance/attendance/", { params })
-    return response
-  },
-  createAttendance: async (data: any) => {
-    const response = await api.post("/attendance/attendance/", data)
-    return response
-  },
-  updateAttendance: async (id: number, data: any) => {
-    const response = await api.patch(`/attendance/attendance/${id}/`, data)
-    return response
-  },
-  getAttendanceSummary: async (params?: any) => {
-    const response = await api.get("/attendance/attendance-summary/", { params })
-    return response
-  },
-}
+  getAll: (params?: any): Promise<ApiResponse<any>> =>
+    api.get("/attendance/attendance/", { params }),
 
-// Finance/Payments API
+  getById: (id: number): Promise<SingleApiResponse<any>> =>
+    api.get(`/attendance/attendance/${id}/`),
+
+  create: (data: any): Promise<SingleApiResponse<any>> =>
+    api.post("/attendance/attendance/", data),
+
+  update: (id: number, data: any): Promise<SingleApiResponse<any>> =>
+    api.put(`/attendance/attendance/${id}/`, data),
+
+  delete: (id: number): Promise<void> =>
+    api.delete(`/attendance/attendance/${id}/`),
+
+  // New endpoints for improved attendance functionality
+  getStudentsByFilter: (
+    classId: number,
+    sectionId: number
+  ): Promise<ApiResponse<any>> =>
+    api.get(
+      `/attendance/attendance/students-by-filter/?class_id=${classId}&section_id=${sectionId}`
+    ),
+
+  getAllTeachers: (): Promise<ApiResponse<any>> =>
+    api.get("/attendance/attendance/all-teachers/"),
+
+  bulkCreate: (data: {
+    date: string;
+    attendance_data: Array<{
+      user_id: number;
+      status: string;
+      remarks?: string;
+    }>;
+    user_type: string;
+  }): Promise<SingleApiResponse<any>> =>
+    api.post("/attendance/bulk-attendance/", data),
+
+  getAttendanceSummary: (params?: any): Promise<ApiResponse<any>> =>
+    api.get("/attendance/attendance-summary/", { params }),
+
+  getReports: (params?: any): Promise<ApiResponse<any>> =>
+    api.get("/attendance/reports/", { params }),
+
+  getStudentAttendance: (studentId: number): Promise<ApiResponse<any>> =>
+    api.get(`/attendance/student-attendance/${studentId}/`),
+};
+
+// Payments API
 export const paymentsApi = {
-  getPayments: async (params?: any) => {
-    const response = await api.get("/finance/payments/", { params })
-    return response
-  },
-  getPayment: async (id: number) => {
-    const response = await api.get(`/finance/payments/${id}/`)
-    return response
-  },
-  createPayment: async (data: any) => {
-    const response = await api.post("/finance/payments/", data)
-    return response
-  },
-  updatePayment: async (id: number, data: any) => {
-    const response = await api.patch(`/finance/payments/${id}/`, data)
-    return response
-  },
-  getPaymentHistory: async (params?: any) => {
-    const response = await api.get("/finance/payment-history/", { params })
-    return response
-  },
-}
+  getAll: (filters?: PaymentFilters) =>
+    api.get<PaginatedResponse<Payment>>("/payments/", { params: filters }),
 
-// Export as financeApi for backward compatibility
-export const financeApi = paymentsApi
+  getById: (id: number) => api.get<Payment>(`/payments/${id}/`),
+
+  create: (data: Partial<Payment>) => api.post<Payment>("/payments/", data),
+
+  update: (id: number, data: Partial<Payment>) =>
+    api.patch<Payment>(`/payments/${id}/`, data),
+
+  getStudentPayments: (studentId: number) =>
+    api.get<PaginatedResponse<Payment>>(`/students/${studentId}/payments/`),
+};
 
 // Medical API
 export const medicalApi = {
-  getMedicalRecords: async (params?: any) => {
-    const response = await api.get("/medical/records/", { params })
-    return response
-  },
-  getMedicalRecord: async (id: number) => {
-    const response = await api.get(`/medical/records/${id}/`)
-    return response
-  },
-  createMedicalRecord: async (data: any) => {
-    const response = await api.post("/medical/records/", data)
-    return response
-  },
-  updateMedicalRecord: async (id: number, data: any) => {
-    const response = await api.patch(`/medical/records/${id}/`, data)
-    return response
-  },
-  getHealthCheckups: async (params?: any) => {
-    const response = await api.get("/medical/health-checkups/", { params })
-    return response
-  },
-  getEmergencyContacts: async (params?: any) => {
-    const response = await api.get("/medical/emergency-contacts/", { params })
-    return response
-  },
-}
+  getRecords: (studentId?: number) =>
+    api.get<PaginatedResponse<MedicalRecord>>("/medical-records/", {
+      params: studentId ? { student: studentId } : {},
+    }),
+
+  createRecord: (data: Partial<MedicalRecord>) =>
+    api.post<MedicalRecord>("/medical-records/", data),
+
+  updateRecord: (id: number, data: Partial<MedicalRecord>) =>
+    api.patch<MedicalRecord>(`/medical-records/${id}/`, data),
+
+  getEmergencyContacts: (studentId: number) =>
+    api.get(`/students/${studentId}/emergency-contacts/`),
+
+  getHealthCheckups: (studentId: number) =>
+    api.get(`/students/${studentId}/health-checkups/`),
+};
 
 // Reports API
 export const reportsApi = {
-  getDashboardAnalytics: async () => {
-    const response = await api.get("/reports/dashboard/analytics/")
-    return response
-  },
-  getRecentActivity: async () => {
-    const response = await api.get("/reports/dashboard/recent-activity/")
-    return response
-  },
-  getAlerts: async () => {
-    const response = await api.get("/reports/dashboard/alerts/")
-    return response
-  },
-  getDetailedStats: async () => {
-    const response = await api.get("/reports/dashboard/stats/")
-    return response
-  },
-  generateReport: async (data: any) => {
-    const response = await api.post("/reports/reports/generate/", data)
-    return response
-  },
-  getStudentPerformance: async (params?: any) => {
-    const response = await api.get("/reports/reports/student-performance/", { params })
-    return response
-  },
-}
+  getDashboardStats: () => api.get("/reports/dashboard/stats/"),
 
-export default api
+  getDashboardAnalytics: (days?: number) =>
+    api.get("/reports/dashboard/analytics/", { params: days ? { days } : {} }),
+
+  getRecentActivity: (limit?: number) =>
+    api.get("/reports/dashboard/recent-activity/", {
+      params: limit ? { limit } : {},
+    }),
+
+  getAlerts: () => api.get("/reports/dashboard/alerts/"),
+
+  generateReport: (data: {
+    report_type: string;
+    title?: string;
+    parameters?: any;
+  }) => api.post("/reports/generate/", data),
+
+  getReports: () => api.get("/reports/"),
+
+  getStudentPerformance: () => api.get("/reports/student_performance/"),
+};
+
+export default api;

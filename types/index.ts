@@ -1,285 +1,357 @@
-// User types
+// User Types
 export interface User {
-  id: number
-  username: string
-  email: string
-  first_name: string
-  last_name: string
-  role: string
-  is_active: boolean
-  created_at: string
-  updated_at: string
+  id: number;
+  username: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  role: "admin" | "student" | "teacher" | "principal";
+  is_active: boolean;
+  created_at: string;
 }
 
-// Student types
+// Student Types
 export interface Student {
-  id: number
-  full_name: string
-  roll_number: string
-  class_id: number
-  section_id: number
-  father_name: string
-  father_phone: string
-  phone_number?: string
-  email?: string
-  user?: User
-  class_details?: Class
-  section_details?: Section
-  created_at: string
-  updated_at: string
+  id: number;
+  user_details?: User;
+  class_details?: Class;
+  section_details?: Section;
+  full_name: string;
+  roll_number: string;
+  class_id: number;
+  section_id: number;
+  father_name: string;
+  father_phone: string;
+  phone_number?: string;
+  created_at: string;
+  updated_at?: string;
+  user: number;
 }
 
-// Teacher types
+// Teacher Types - Updated to match Django API
 export interface Teacher {
-  id: number
-  full_name: string
-  phone_number: string
-  father_husband_name: string
-  father_husband_phone: string
-  subject?: string
-  email?: string
-  user?: User
-  created_at: string
-  updated_at: string
+  id: number;
+  user_details?: User;
+  full_name: string;
+  phone_number: string;
+  father_or_husband_name: string;
+  father_or_husband_phone: string;
+  email?: string;
+  subject?: string;
+  created_at: string;
+  updated_at?: string;
+  user: number;
 }
 
-// Class types
+// Class Types
 export interface Class {
-  id: number
-  name: string
-  description?: string
-  created_at: string
-  updated_at: string
+  id: number;
+  name: string;
+  description?: string;
+  created_at: string;
+  updated_at?: string;
 }
 
-// Section types
 export interface Section {
-  id: number
-  name: string
-  class_id: number
-  class_details?: Class
-  created_at: string
-  updated_at: string
+  id: number;
+  name: string;
+  class_id: number;
+  description?: string;
+  created_at: string;
+  updated_at?: string;
 }
 
-// Academic Year types
 export interface AcademicYear {
-  id: number
-  year: string
-  start_date: string
-  end_date: string
-  is_current: boolean
-  created_at: string
-  updated_at: string
+  id: number;
+  year: string;
+  start_date: string;
+  end_date: string;
+  is_current: boolean;
+  created_at: string;
+  updated_at?: string;
 }
 
-// Attendance types
+// Attendance Types
 export interface Attendance {
-  id: number
-  user: User
-  date: string
-  status: "present" | "absent" | "half_day"
-  type: "student" | "teacher"
-  notes?: string
-  created_at: string
-  updated_at: string
+  id: number;
+  user_details?: User;
+  date: string;
+  status: "present" | "absent" | "half_day";
+  notes?: string;
+  created_at: string;
+  updated_at?: string;
+  user: number;
 }
 
-// Payment types
+export interface AttendanceSummary {
+  id: number;
+  user_details?: User;
+  month: number;
+  year: number;
+  total_days: number;
+  present_days: number;
+  absent_days: number;
+  half_days: number;
+  attendance_percentage: number;
+  user: number;
+}
+
+// Payment Types
 export interface Payment {
-  id: number
-  student: Student
-  amount_due: number
-  amount_paid: number
-  payment_date: string
-  payment_method: "cash" | "bank_transfer" | "cheque" | "online"
-  fee_type: string
-  academic_year: string
-  receipt_number?: string
-  transaction_id?: string
-  status: "pending" | "paid" | "overdue"
-  created_at: string
-  updated_at: string
+  id: number;
+  student_details?: Student;
+  academic_year_details?: AcademicYear;
+  fee_structure_details?: any;
+  amount_due: number;
+  amount_paid: number;
+  due_date: string;
+  payment_date?: string;
+  status: "pending" | "completed" | "overdue";
+  notes?: string;
+  created_at: string;
+  updated_at?: string;
+  student: number;
+  academic_year: number;
+  fee_structure: number;
 }
 
-// Medical Record types
+export interface PaymentTransaction {
+  id: number;
+  payment_details?: Payment;
+  received_by_details?: User;
+  amount: number;
+  payment_date: string;
+  payment_method: "cash" | "bank_transfer" | "cheque" | "online";
+  transaction_id?: string;
+  receipt_number: string;
+  created_at: string;
+  payment: number;
+  received_by: number;
+}
+
+// Medical Types
 export interface MedicalRecord {
-  id: number
-  student: Student
-  record_type: "emergency" | "injury" | "illness" | "medication" | "checkup"
-  title: string
-  description: string
-  emergency_note?: string
-  date_recorded: string
-  conducted_by?: User
-  created_at: string
-  updated_at: string
+  id: number;
+  student_details?: Student;
+  recorded_by_details?: User;
+  record_type:
+    | "emergency"
+    | "allergy"
+    | "medication"
+    | "condition"
+    | "incident"
+    | "checkup";
+  title: string;
+  description: string;
+  severity: "low" | "medium" | "high" | "critical";
+  date_recorded: string;
+  is_active: boolean;
+  requires_attention: boolean;
+  parent_notified: boolean;
+  follow_up_date?: string;
+  created_at: string;
+  updated_at?: string;
+  student: number;
+  recorded_by: number;
 }
 
-// Leave Request types
-export interface LeaveRequest {
-  id: number
-  user: User
-  leave_type: "sick" | "casual" | "emergency" | "maternity" | "other"
-  start_date: string
-  end_date: string
-  reason: string
-  status: "pending" | "approved" | "rejected"
-  approved_by?: User
-  approved_at?: string
-  rejected_at?: string
-  created_at: string
-  updated_at: string
+export interface HealthCheckup {
+  id: number;
+  student_details?: Student;
+  conducted_by_details?: User;
+  checkup_date: string;
+  height?: number;
+  weight?: number;
+  blood_pressure?: string;
+  vision_status?: string;
+  dental_status?: string;
+  general_health?: string;
+  recommendations?: string;
+  next_checkup_date?: string;
+  created_at: string;
+  student: number;
+  conducted_by: number;
 }
 
-// Message types
-export interface Message {
-  id: number
-  sender: User
-  recipient_user?: User
-  recipient_class?: Class
-  recipient_section?: Section
-  message_type:
-    | "announcement"
-    | "leave_request"
-    | "leave_response"
-    | "payment_reminder"
-    | "attendance_alert"
-    | "medical_alert"
-    | "general"
-  subject: string
-  content: string
-  priority: "low" | "medium" | "high" | "urgent"
-  recipient_type: "individual" | "role" | "class" | "all"
-  recipient_role?: string
-  is_read: boolean
-  requires_response: boolean
-  is_system_generated: boolean
-  scheduled_send_time?: string
-  sent_at?: string
-  created_at: string
-  updated_at: string
+export interface EmergencyContact {
+  id: number;
+  student_details?: Student;
+  name: string;
+  relationship: "father" | "mother" | "guardian" | "sibling" | "other";
+  phone_primary: string;
+  phone_secondary?: string;
+  email?: string;
+  address: string;
+  is_primary: boolean;
+  created_at: string;
+  updated_at?: string;
+  student: number;
 }
 
-// File types
-export interface UploadedFile {
-  id: number
-  file_name: string
-  file_path: string
-  file_size: number
-  file_type: string
-  uploaded_by: User
-  description?: string
-  is_public: boolean
-  created_at: string
-  updated_at: string
-}
-
-// Dashboard types
+// Dashboard Types
 export interface DashboardStats {
-  totalStudents: number
-  totalTeachers: number
-  totalClasses: number
-  presentToday: number
-  absentToday: number
-  totalPayments: number
-  pendingPayments: number
-  medicalRecords: number
+  students: {
+    total: number;
+    new_this_month: number;
+    by_class: Array<{
+      class_id__name: string;
+      count: number;
+    }>;
+  };
+  teachers: {
+    total: number;
+    new_this_month: number;
+    by_subject: Array<{
+      subject: string;
+      count: number;
+    }>;
+  };
+  attendance: {
+    today: {
+      present: number;
+      absent: number;
+      half_day: number;
+    };
+    this_week: any[];
+    this_month: {
+      present: number;
+      absent: number;
+      half_day: number;
+    };
+  };
+  financial: {
+    total_collected: number;
+    this_month: number;
+    pending: number;
+    by_class: any[];
+  };
+  generated_at: string;
+}
+
+export interface DashboardAnalytics {
+  totalStudents: number;
+  totalTeachers: number;
+  totalClasses: number;
+  presentToday: number;
+  absentToday: number;
+  totalPayments: number;
+  pendingPayments: number;
+  medicalRecords: number;
   attendanceStats: {
-    present: number
-    absent: number
-    total_marked: number
-    percentage: number
-  }
+    present: number;
+    absent: number;
+    total_marked: number;
+    percentage: number;
+  };
 }
 
-export interface Activity {
-  type: string
-  title: string
-  description: string
-  timestamp: string
-  icon: string
-  color: string
+export interface DashboardActivity {
+  type: string;
+  title: string;
+  description: string;
+  timestamp: string;
+  icon: string;
+  color: string;
 }
 
-export interface Alert {
-  type: string
-  title: string
-  description: string
-  priority: string
-  icon: string
-  color: string
-  action_url?: string
+export interface RecentActivity {
+  activities: DashboardActivity[];
+  count: number;
 }
 
-// API Response types
+export interface DashboardAlert {
+  type: string;
+  title: string;
+  description: string;
+  priority: "low" | "medium" | "high" | "info";
+  icon: string;
+  color: string;
+  action_url: string;
+}
+
+export interface AlertsResponse {
+  alerts: DashboardAlert[];
+  count: number;
+}
+
+// API Response Types
 export interface ApiResponse<T> {
-  count: number
-  next: string | null
-  previous: string | null
-  results: T[]
+  count?: number;
+  next?: string | null;
+  previous?: string | null;
+  results?: T[];
+  data?: T;
 }
 
-export interface PaginationParams {
-  page?: number
-  page_size?: number
-  search?: string
-  ordering?: string
+export interface PaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
 }
 
-// Form types
-export interface StudentFormData {
-  full_name: string
-  roll_number: string
-  class_id: number
-  section_id: number
-  father_name: string
-  father_phone: string
-  phone_number?: string
-  username: string
-  password: string
-  email?: string
+// Form Types
+export interface LoginCredentials {
+  username: string;
+  password: string;
 }
 
-export interface TeacherFormData {
-  full_name: string
-  phone_number: string
-  father_husband_name: string
-  father_husband_phone: string
-  subject?: string
-  username: string
-  password: string
-  email?: string
+export interface AuthResponse {
+  access: string;
+  refresh: string;
+  user: User;
 }
 
-export interface AttendanceFormData {
-  date: string
-  type: "student" | "teacher"
-  class_id?: number
-  section_id?: number
-  attendance_data: {
-    user_id: number
-    status: "present" | "absent" | "half_day"
-    notes?: string
-  }[]
+// Teacher Form Data for API
+export interface TeacherCreateData {
+  full_name: string;
+  phone_number: string;
+  father_or_husband_name: string;
+  father_or_husband_phone: string;
+  username: string;
+  password: string;
+  email?: string;
 }
 
-export interface PaymentFormData {
-  student_id: number
-  amount_paid: number
-  payment_date: string
-  payment_method: "cash" | "bank_transfer" | "cheque" | "online"
-  fee_type: string
-  academic_year: string
-  receipt_number?: string
-  transaction_id?: string
+export interface TeacherUpdateData {
+  full_name?: string;
+  phone_number?: string;
+  father_or_husband_name?: string;
+  father_or_husband_phone?: string;
+  email?: string;
 }
 
-export interface MedicalFormData {
-  student_id: number
-  record_type: "emergency" | "injury" | "illness" | "medication" | "checkup"
-  title: string
-  description: string
-  emergency_note?: string
-  date_recorded: string
+// Filter Types
+export interface StudentFilters {
+  class_id?: string;
+  section_id?: string;
+  search?: string;
+  page?: number;
+  page_size?: number;
+}
+
+export interface TeacherFilters {
+  search?: string;
+  page?: number;
+  page_size?: number;
+}
+
+export interface AttendanceFilters {
+  date?: string;
+  class_id?: string;
+  section_id?: string;
+  status?: string;
+  user_type?: "student" | "teacher";
+  page?: number;
+  page_size?: number;
+}
+
+export interface PaymentFilters {
+  student_id?: string;
+  status?: string;
+  start_date?: string;
+  end_date?: string;
+  academic_year?: string;
+  page?: number;
+  page_size?: number;
 }
