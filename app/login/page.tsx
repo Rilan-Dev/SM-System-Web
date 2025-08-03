@@ -144,15 +144,16 @@ export default function LoginPage() {
               )}
             </Button>
           </form>
-
-          <div className="mt-6 text-center text-sm text-gray-600">
-            <p>Demo Credentials:</p>
-            <p className="font-mono text-xs bg-gray-100 p-2 rounded mt-2">
-              Username: admin
-              <br />
-              Password: admin123
-            </p>
-          </div>
+          {process.env.NODE_ENV === "development" && (
+            <div className="mt-6 text-center text-sm text-gray-600">
+              <p>Demo Credentials:</p>
+              <p className="font-mono text-xs bg-gray-100 p-2 rounded mt-2">
+                Username: admin
+                <br />
+                Password: admin123
+              </p>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
