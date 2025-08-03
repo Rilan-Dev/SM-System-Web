@@ -539,7 +539,7 @@ export default function AttendanceForm() {
               </div>
             )}
 
-            {/* Debug information */}
+            {/* Debug information
             {process.env.NODE_ENV === "development" && (
               <div className="mt-4 p-4 bg-gray-100 rounded-md text-sm">
                 <h4 className="font-semibold mb-2">Debug Info:</h4>
@@ -550,7 +550,7 @@ export default function AttendanceForm() {
                   Sections Data: {JSON.stringify(sections.slice(0, 2), null, 2)}
                 </p>
               </div>
-            )}
+            )} */}
           </form>
         </CardContent>
       </Card>
