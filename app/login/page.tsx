@@ -31,10 +31,10 @@ export default function LoginPage() {
     formState: { errors },
   } = useForm<LoginData>({
     resolver: zodResolver(loginSchema),
-    defaultValues: {
-      username: "admin",
-      password: "admin123",
-    },
+    // defaultValues: {
+    //   username: "admin",
+    //   password: "admin123",
+    // },
   });
 
   const onSubmit = async (data: LoginData) => {
