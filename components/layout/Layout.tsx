@@ -20,6 +20,9 @@ export default function Layout({ children }: LayoutProps) {
     const token = localStorage.getItem("access_token");
     const userStr = localStorage.getItem("user");
 
+    console.log("Token on layout load:", token);
+    console.log("User on layout load:", userStr);
+
     if (token && userStr) {
       try {
         const user = JSON.parse(userStr);

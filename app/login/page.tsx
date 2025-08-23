@@ -48,8 +48,6 @@ export default function LoginPage() {
 
       // Store user data
       setUser(response.data.user);
-      console.log("Logged in user:", response.data.user);
-      console.log("Logged in user from store:", user);
 
       toast.success("Login successful!");
 
