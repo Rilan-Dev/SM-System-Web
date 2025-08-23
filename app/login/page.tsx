@@ -45,6 +45,7 @@ export default function LoginPage() {
       // Store tokens
       localStorage.setItem("access_token", response.data.access);
       localStorage.setItem("refresh_token", response.data.refresh);
+      localStorage.setItem("user", JSON.stringify(response.data.user));
 
       // Store user data
       setUser(response.data.user);
