@@ -30,10 +30,10 @@ export default function Layout({ children }: LayoutProps) {
         localStorage.removeItem("access_token");
         localStorage.removeItem("refresh_token");
         localStorage.removeItem("user");
-        // router.push("/login");
+        router.push("/login");
       }
     } else {
-      // router.push("/login");
+      router.push("/login");
     }
   }, [router, setAuthenticated, setUser]);
 
