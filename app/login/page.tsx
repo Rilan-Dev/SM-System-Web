@@ -22,7 +22,7 @@ import { toast } from "sonner";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { setUser } = useStore();
+  const { user, setUser } = useStore();
   const [loading, setLoading] = useState(false);
 
   const {
@@ -48,6 +48,8 @@ export default function LoginPage() {
 
       // Store user data
       setUser(response.data.user);
+      console.log("Logged in user:", response.data.user);
+      console.log("Logged in user from store:", user);
 
       toast.success("Login successful!");
 
