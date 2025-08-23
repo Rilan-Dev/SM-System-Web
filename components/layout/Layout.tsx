@@ -33,7 +33,7 @@ export default function Layout({ children }: LayoutProps) {
         // router.push("/login");
       }
     } else {
-      // router.push("/login");
+      router.push("/login");
     }
   }, [router, setAuthenticated, setUser]);
 
