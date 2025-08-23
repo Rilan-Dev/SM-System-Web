@@ -149,8 +149,8 @@ export default function Sidebar() {
   const handleLogout = () => {
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
-    logout();
-    router.push("/login");
+    // logout();
+    // router.push("/login");
   };
 
   const toggleExpanded = (itemName: string) => {

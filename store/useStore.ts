@@ -1,30 +1,30 @@
-import { create } from "zustand"
-import { persist } from "zustand/middleware"
-import type { User, Class, Section } from "@/types"
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import type { User, Class, Section } from "@/types";
 
 interface StoreState {
   // User state
-  user: User | null
-  isAuthenticated: boolean
+  user: User | null;
+  isAuthenticated: boolean;
 
   // Academic data
-  classes: Class[]
-  sections: Section[]
-  selectedClass: string | null
-  selectedSection: string | null
+  classes: Class[];
+  sections: Section[];
+  selectedClass: string | null;
+  selectedSection: string | null;
 
   // UI state
-  sidebarOpen: boolean
+  sidebarOpen: boolean;
 
   // Actions
-  setUser: (user: User | null) => void
-  setAuthenticated: (authenticated: boolean) => void
-  setClasses: (classes: Class[]) => void
-  setSections: (sections: Section[]) => void
-  setSelectedClass: (classId: string | null) => void
-  setSelectedSection: (sectionId: string | null) => void
-  setSidebarOpen: (open: boolean) => void
-  logout: () => void
+  setUser: (user: User | null) => void;
+  setAuthenticated: (authenticated: boolean) => void;
+  setClasses: (classes: Class[]) => void;
+  setSections: (sections: Section[]) => void;
+  setSelectedClass: (classId: string | null) => void;
+  setSelectedSection: (sectionId: string | null) => void;
+  setSidebarOpen: (open: boolean) => void;
+  logout: () => void;
 }
 
 export const useStore = create<StoreState>()(
@@ -42,17 +42,18 @@ export const useStore = create<StoreState>()(
       // Actions
       setUser: (user) => set({ user, isAuthenticated: !!user }),
 
-      setAuthenticated: (authenticated) => set({ isAuthenticated: authenticated }),
+      setAuthenticated: (authenticated) =>
+        set({ isAuthenticated: authenticated }),
 
       setClasses: (classes) => set({ classes }),
 
       setSections: (sections) => set({ sections }),
 
       setSelectedClass: (classId) => {
-        set({ selectedClass: classId })
+        set({ selectedClass: classId });
         // Clear section when class changes
         if (classId !== get().selectedClass) {
-          set({ selectedSection: null })
+          set({ selectedSection: null });
         }
       },
 
@@ -66,10 +67,10 @@ export const useStore = create<StoreState>()(
           isAuthenticated: false,
           selectedClass: null,
           selectedSection: null,
-        })
+        });
         // Clear localStorage
-        localStorage.removeItem("access_token")
-        localStorage.removeItem("refresh_token")
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("refresh_token");
       },
     }),
     {
@@ -81,6 +82,6 @@ export const useStore = create<StoreState>()(
         selectedSection: state.selectedSection,
         sidebarOpen: state.sidebarOpen,
       }),
-    },
-  ),
-)
+    }
+  )
+);
