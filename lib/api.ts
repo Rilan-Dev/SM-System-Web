@@ -1,63 +1,48 @@
 import axios from "axios";
+import Cookies from "js-cookie";
 import type {
   User,
   Student,
   Teacher,
+  Principal,
   Class,
   Section,
-  AcademicYear,
   Attendance,
   Payment,
   MedicalRecord,
   LoginCredentials,
   AuthResponse,
-  StudentFilters,
-  TeacherFilters,
-  AttendanceFilters,
-  PaymentFilters,
   PaginatedResponse,
-  TeacherCreateData,
-  TeacherUpdateData,
+  AcademicYear,
+  AcademicYearCreateData,
+  AcademicYearUpdateData,
+  ClassCreateData,
+  ClassUpdateData,
+  SectionCreateData,
+  SectionUpdateData,
 } from "@/types";
-import { TeacherData } from "./validations";
 
-// Create axios instance with base configuration
+// Create axios instance
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api",
+  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://103.180.237.46:8000/api",
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// Generic API response type
-interface ApiResponse<T> {
-  data: {
-    results: T[];
-    count: number;
-    next?: string;
-    previous?: string;
-  };
-}
-
-interface SingleApiResponse<T> {
-  data: T;
-}
-
-// Request interceptor to add auth token
+// Request interceptor → attach access token from cookies
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("access_token");
+    const token = Cookies.get("access_token");
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
-// Response interceptor to handle token refresh
+// Response interceptor → handle token refresh via cookies
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -66,25 +51,33 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
-      const refreshToken = localStorage.getItem("refresh_token");
+      const refreshToken = Cookies.get("refresh_token");
       if (refreshToken) {
         try {
           const response = await axios.post(
             `${api.defaults.baseURL}/auth/token/refresh/`,
-            {
-              refresh: refreshToken,
-            }
+            { refresh: refreshToken },
+            { headers: { "Content-Type": "application/json" } }
           );
 
           const { access } = response.data;
-          localStorage.setItem("access_token", access);
+          // Update cookie with new access token
+          Cookies.set("access_token", access, {
+            secure: true,
+            sameSite: "strict",
+          });
 
+          // Retry original request
           return api(originalRequest);
         } catch (refreshError) {
-          localStorage.removeItem("access_token");
-          localStorage.removeItem("refresh_token");
+          Cookies.remove("access_token");
+          Cookies.remove("refresh_token");
           window.location.href = "/login";
         }
+      } else {
+        Cookies.remove("access_token");
+        Cookies.remove("refresh_token");
+        window.location.href = "/login";
       }
     }
 
@@ -102,42 +95,77 @@ export const authApi = {
   refreshToken: (refresh: string) =>
     api.post("/auth/token/refresh/", { refresh }),
 
-  getProfile: () => api.get<User>("/auth/profile/"),
+  getProfile: () => api.get<User>("/auth/users/profile/"),
 };
 
 // Students API
 export const studentsApi = {
-  getAll: (filters?: StudentFilters) =>
-    api.get<PaginatedResponse<Student>>("/students/students/", {
-      params: filters,
-    }),
+  getAll: (params?: any) =>
+    api.get<PaginatedResponse<Student>>("/students/students/", { params }),
 
   getById: (id: number) => api.get<Student>(`/students/students/${id}/`),
 
-  create: (data: Partial<Student>) =>
-    api.post<Student>("/students/students/", data),
+  create: (data: any) => api.post<Student>("/students/students/", data),
 
-  update: (id: number, data: Partial<Student>) =>
+  update: (id: number, data: any) =>
     api.patch<Student>(`/students/students/${id}/`, data),
 
   delete: (id: number) => api.delete(`/students/students/${id}/`),
+
+  getMyProfile: () => api.get("/students/students/my_profile/"),
 };
 
-// Teachers API - Updated to match Django endpoints
+// Teachers API
 export const teachersApi = {
-  getAll: (filters?: TeacherFilters) =>
-    api.get<PaginatedResponse<Teacher>>("/teachers/teachers/", {
-      params: filters,
-    }),
+  getAll: (params?: any) =>
+    api.get<PaginatedResponse<Teacher>>("/teachers/teachers/", { params }),
 
   getById: (id: number) => api.get<Teacher>(`/teachers/teachers/${id}/`),
 
-  create: (data: TeacherData) => api.post<Teacher>("/teachers/teachers/", data),
+  create: (data: any) => api.post<Teacher>("/teachers/teachers/", data),
 
-  update: (id: number, data: TeacherUpdateData) =>
+  update: (id: number, data: any) =>
     api.patch<Teacher>(`/teachers/teachers/${id}/`, data),
 
   delete: (id: number) => api.delete(`/teachers/teachers/${id}/`),
+};
+
+// Principal API
+export const principalApi = {
+  getAll: (params?: any) =>
+    api.get<PaginatedResponse<Principal>>("/principal/principal/", { params }),
+
+  getById: (id: number) => api.get<Principal>(`/principal/principal/${id}/`),
+
+  create: (data: any) => api.post<Principal>("/principal/principal/", data),
+
+  update: (id: number, data: any) =>
+    api.put<Principal>(`/principal/principal/${id}/`, data),
+
+  partialUpdate: (id: number, data: any) =>
+    api.patch<Principal>(`/principal/principal/${id}/`, data),
+
+  delete: (id: number) => api.delete(`/principal/principal/${id}/`),
+
+  getMyProfile: () => api.get("/principal/principal/my_profile/"),
+};
+
+export const academicsApi = {
+  // Academic Years
+  getAllAcademicYears: () =>
+    api.get<PaginatedResponse<AcademicYear>>("/classes/academic-years/"),
+
+  getAcademicYearById: (id: number) =>
+    api.get<AcademicYear>(`/classes/academic-years/${id}/`),
+
+  createAcademicYear: (data: AcademicYearCreateData) =>
+    api.post<AcademicYear>("/classes/academic-years/", data),
+
+  updateAcademicYear: (id: number, data: AcademicYearUpdateData) =>
+    api.patch<AcademicYear>(`/classes/academic-years/${id}/`, data),
+
+  deleteAcademicYear: (id: number) =>
+    api.delete(`/classes/academic-years/${id}/`),
 };
 
 // Classes API
@@ -146,9 +174,9 @@ export const classesApi = {
 
   getById: (id: number) => api.get<Class>(`/classes/classes/${id}/`),
 
-  create: (data: Partial<Class>) => api.post<Class>("/classes/classes/", data),
+  create: (data: any) => api.post<ClassCreateData>("/classes/classes/", data),
 
-  update: (id: number, data: Partial<Class>) =>
+  update: (id: number, data: ClassUpdateData) =>
     api.patch<Class>(`/classes/classes/${id}/`, data),
 
   delete: (id: number) => api.delete(`/classes/classes/${id}/`),
@@ -161,60 +189,42 @@ export const classesApi = {
 
 // Sections API
 export const sectionsApi = {
-  getAll: () => api.get<PaginatedResponse<Section>>("/classes/sections/"),
+  getAll: (params?: any) =>
+    api.get<PaginatedResponse<Section>>("/classes/sections/", { params }),
 
   getById: (id: number) => api.get<Section>(`/classes/sections/${id}/`),
 
-  create: (data: Partial<Section>) =>
+  create: (data: SectionCreateData) =>
     api.post<Section>("/classes/sections/", data),
 
-  update: (id: number, data: Partial<Section>) =>
+  update: (id: number, data: SectionUpdateData) =>
     api.patch<Section>(`/classes/sections/${id}/`, data),
 
   delete: (id: number) => api.delete(`/classes/sections/${id}/`),
 };
 
-// Academic Years API
-export const academicYearsApi = {
-  getAll: () => api.get<PaginatedResponse<AcademicYear>>("/academic-years/"),
-
-  getCurrent: () => api.get<AcademicYear>("/academic-years/current/"),
-
-  create: (data: Partial<AcademicYear>) =>
-    api.post<AcademicYear>("/academic-years/", data),
-
-  update: (id: number, data: Partial<AcademicYear>) =>
-    api.patch<AcademicYear>(`/academic-years/${id}/`, data),
-};
-
 // Attendance API
 export const attendanceApi = {
-  getAll: (params?: any): Promise<ApiResponse<any>> =>
-    api.get("/attendance/attendance/", { params }),
+  getAll: (params?: any) =>
+    api.get<PaginatedResponse<Attendance>>("/attendance/attendance/", {
+      params,
+    }),
 
-  getById: (id: number): Promise<SingleApiResponse<any>> =>
-    api.get(`/attendance/attendance/${id}/`),
+  getById: (id: number) => api.get<Attendance>(`/attendance/attendance/${id}/`),
 
-  create: (data: any): Promise<SingleApiResponse<any>> =>
-    api.post("/attendance/attendance/", data),
+  create: (data: any) => api.post<Attendance>("/attendance/attendance/", data),
 
-  update: (id: number, data: any): Promise<SingleApiResponse<any>> =>
-    api.put(`/attendance/attendance/${id}/`, data),
+  update: (id: number, data: any) =>
+    api.put<Attendance>(`/attendance/attendance/${id}/`, data),
 
-  delete: (id: number): Promise<void> =>
-    api.delete(`/attendance/attendance/${id}/`),
+  delete: (id: number) => api.delete(`/attendance/attendance/${id}/`),
 
-  // New endpoints for improved attendance functionality
-  getStudentsByFilter: (
-    classId: number,
-    sectionId: number
-  ): Promise<ApiResponse<any>> =>
+  getStudentsByFilter: (classId: number, sectionId: number) =>
     api.get(
       `/attendance/attendance/students-by-filter/?class_id=${classId}&section_id=${sectionId}`
     ),
 
-  getAllTeachers: (): Promise<ApiResponse<any>> =>
-    api.get("/attendance/attendance/all-teachers/"),
+  getAllTeachers: () => api.get("/attendance/attendance/all-teachers/"),
 
   bulkCreate: (data: {
     date: string;
@@ -224,30 +234,34 @@ export const attendanceApi = {
       remarks?: string;
     }>;
     user_type: string;
-  }): Promise<SingleApiResponse<any>> =>
-    api.post("/attendance/bulk-attendance/", data),
+  }) => api.post("/attendance/bulk-attendance/", data),
 
-  getAttendanceSummary: (params?: any): Promise<ApiResponse<any>> =>
+  getAttendanceSummary: (params?: any) =>
     api.get("/attendance/attendance-summary/", { params }),
 
-  getReports: (params?: any): Promise<ApiResponse<any>> =>
-    api.get("/attendance/reports/", { params }),
+  getReports: (params?: any) => api.get("/attendance/reports/", { params }),
 
-  getStudentAttendance: (studentId: number): Promise<ApiResponse<any>> =>
+  getStudentAttendance: (studentId: number) =>
     api.get(`/attendance/student-attendance/${studentId}/`),
 };
 
-// Payments API
-export const paymentsApi = {
-  getAll: (filters?: PaymentFilters) =>
-    api.get<PaginatedResponse<Payment>>("/payments/", { params: filters }),
+// Finance API
+export const financeApi = {
+  getPayments: (params?: any) =>
+    api.get<PaginatedResponse<Payment>>("/finance/payments/", { params }),
 
-  getById: (id: number) => api.get<Payment>(`/payments/${id}/`),
+  getPaymentById: (id: number) => api.get<Payment>(`/finance/payments/${id}/`),
 
-  create: (data: Partial<Payment>) => api.post<Payment>("/payments/", data),
+  createPayment: (data: any) => api.post<Payment>("/finance/payments/", data),
 
-  update: (id: number, data: Partial<Payment>) =>
-    api.patch<Payment>(`/payments/${id}/`, data),
+  updatePayment: (id: number, data: any) =>
+    api.patch<Payment>(`/finance/payments/${id}/`, data),
+
+  deletePayment: (id: number) => api.delete(`/finance/payments/${id}/`),
+
+  getFees: (params?: any) => api.get("/finance/fees/", { params }),
+
+  createFee: (data: any) => api.post("/finance/fees/", data),
 
   getStudentPayments: (studentId: number) =>
     api.get<PaginatedResponse<Payment>>(`/students/${studentId}/payments/`),
@@ -255,22 +269,31 @@ export const paymentsApi = {
 
 // Medical API
 export const medicalApi = {
-  getRecords: (studentId?: number) =>
-    api.get<PaginatedResponse<MedicalRecord>>("/medical-records/", {
-      params: studentId ? { student: studentId } : {},
-    }),
+  getRecords: (params?: any) =>
+    api.get<PaginatedResponse<MedicalRecord>>("/medical/records/", { params }),
 
-  createRecord: (data: Partial<MedicalRecord>) =>
-    api.post<MedicalRecord>("/medical-records/", data),
+  getRecordById: (id: number) =>
+    api.get<MedicalRecord>(`/medical/records/${id}/`),
 
-  updateRecord: (id: number, data: Partial<MedicalRecord>) =>
-    api.patch<MedicalRecord>(`/medical-records/${id}/`, data),
+  createRecord: (data: any) =>
+    api.post<MedicalRecord>("/medical/records/", data),
 
-  getEmergencyContacts: (studentId: number) =>
-    api.get(`/students/${studentId}/emergency-contacts/`),
+  updateRecord: (id: number, data: any) =>
+    api.patch<MedicalRecord>(`/medical/records/${id}/`, data),
 
-  getHealthCheckups: (studentId: number) =>
-    api.get(`/students/${studentId}/health-checkups/`),
+  deleteRecord: (id: number) => api.delete(`/medical/records/${id}/`),
+
+  getHealthCheckups: (params?: any) =>
+    api.get("/medical/health-checkups/", { params }),
+
+  createHealthCheckup: (data: any) =>
+    api.post("/medical/health-checkups/", data),
+
+  getEmergencyContacts: (params?: any) =>
+    api.get("/medical/emergency-contacts/", { params }),
+
+  createEmergencyContact: (data: any) =>
+    api.post("/medical/emergency-contacts/", data),
 };
 
 // Reports API
@@ -296,6 +319,62 @@ export const reportsApi = {
   getReports: () => api.get("/reports/"),
 
   getStudentPerformance: () => api.get("/reports/student_performance/"),
+};
+
+// Messages API
+export const messagesApi = {
+  getMessages: (params?: any) => api.get("/messaging/messages/", { params }),
+
+  getMyMessages: () => api.get("/messaging/messages/my-messages/"),
+
+  sendMessage: (data: any) => api.post("/messaging/messages/", data),
+
+  sendBulkMessage: (data: any) =>
+    api.post("/messaging/messages/send-bulk/", data),
+
+  markAsRead: (id: number) => api.put(`/messaging/messages/mark-read/${id}/`),
+
+  getNotifications: () => api.get("/messaging/notifications/"),
+
+  getMessageTemplates: () => api.get("/messaging/message-templates/"),
+};
+
+// Leave API
+export const leaveApi = {
+  getLeaveRequests: (params?: any) =>
+    api.get("/leave/leave-requests/", { params }),
+
+  getMyLeaveRequests: () => api.get("/leave/leave-requests/my-requests/"),
+
+  createLeaveRequest: (data: any) => api.post("/leave/leave-requests/", data),
+
+  updateLeaveRequest: (id: number, data: any) =>
+    api.patch(`/leave/leave-requests/${id}/`, data),
+
+  approveLeave: (id: number) =>
+    api.post(`/leave/leave-requests/approve/${id}/`),
+
+  rejectLeave: (id: number) => api.post(`/leave/leave-requests/reject/${id}/`),
+
+  getLeaveBalance: () => api.get("/leave/leave-balance/"),
+};
+
+// Files API
+export const filesApi = {
+  getFiles: (params?: any) => api.get("/files/files/", { params }),
+
+  getSharedFiles: () => api.get("/files/files/shared-with-me/"),
+
+  uploadFile: (data: FormData) =>
+    api.post("/files/files/", data, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }),
+
+  downloadFile: (id: number) => api.get(`/files/files/download/${id}/`),
+
+  deleteFile: (id: number) => api.delete(`/files/files/${id}/`),
 };
 
 export default api;

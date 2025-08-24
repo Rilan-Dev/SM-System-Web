@@ -2,72 +2,80 @@ import { z } from "zod";
 
 // Student validation schema
 export const studentSchema = z.object({
-  full_name: z
-    .string()
-    .min(2, "Name must be at least 2 characters")
-    .max(100, "Name too long"),
-  roll_number: z
-    .string()
-    .min(1, "Roll number is required")
-    .max(20, "Roll number too long"),
+  full_name: z.string().min(2, "Full name must be at least 2 characters"),
+  roll_number: z.string().min(1, "Roll number is required"),
   class_id: z.number().min(1, "Please select a class"),
   section_id: z.number().min(1, "Please select a section"),
-  father_name: z
-    .string()
-    .min(2, "Father name must be at least 2 characters")
-    .max(100, "Name too long"),
-  father_phone: z
-    .string()
-    .regex(/^\d{10}$/, "Phone number must be exactly 10 digits"),
-  phone_number: z
-    .string()
-    .regex(/^\d{10}$/, "Phone number must be exactly 10 digits")
-    .optional()
-    .or(z.literal("")),
+  father_name: z.string().min(2, "Father's name must be at least 2 characters"),
+  father_phone: z.string().min(10, "Phone number must be at least 10 digits"),
   username: z.string().min(3, "Username must be at least 3 characters"),
   password: z.string().min(6, "Password must be at least 6 characters"),
-  email: z.string().email("Invalid email format").optional().or(z.literal("")),
+  email: z.string().email("Invalid email address").optional().or(z.literal("")),
 });
 
-// Teacher validation schema - Updated to match API
+export type StudentData = z.infer<typeof studentSchema>;
+
+// Teacher validation schema
 export const teacherSchema = z.object({
-  full_name: z
-    .string()
-    .min(2, "Name must be at least 2 characters")
-    .max(100, "Name too long"),
-  phone_number: z
-    .string()
-    .regex(/^\d{10}$/, "Phone number must be exactly 10 digits"),
+  full_name: z.string().min(2, "Full name must be at least 2 characters"),
+  phone_number: z.string().min(10, "Phone number must be at least 10 digits"),
   father_or_husband_name: z
     .string()
-    .min(2, "Father/Husband name must be at least 2 characters")
-    .max(100, "Name too long"),
+    .min(2, "Father/Husband name must be at least 2 characters"),
   father_or_husband_phone: z
     .string()
-    .regex(/^\d{10}$/, "Phone number must be exactly 10 digits"),
+    .min(10, "Phone number must be at least 10 digits"),
   username: z.string().min(3, "Username must be at least 3 characters"),
   password: z.string().min(6, "Password must be at least 6 characters"),
-  email: z.string().email("Invalid email format").optional().or(z.literal("")),
+  email: z.string().email("Invalid email address").optional().or(z.literal("")),
 });
 
-// Teacher update schema (for editing existing teachers)
-export const teacherUpdateSchema = z.object({
-  full_name: z
-    .string()
-    .min(2, "Name must be at least 2 characters")
-    .max(100, "Name too long"),
-  phone_number: z
-    .string()
-    .regex(/^\d{10}$/, "Phone number must be exactly 10 digits"),
-  father_or_husband_name: z
-    .string()
-    .min(2, "Father/Husband name must be at least 2 characters")
-    .max(100, "Name too long"),
-  father_or_husband_phone: z
-    .string()
-    .regex(/^\d{10}$/, "Phone number must be exactly 10 digits"),
-  email: z.string().email("Invalid email format").optional().or(z.literal("")),
+export type TeacherData = z.infer<typeof teacherSchema>;
+
+// Principal validation schema
+export const principalSchema = z.object({
+  full_name: z.string().min(2, "Full name must be at least 2 characters"),
+  phone_number: z.string().min(10, "Phone number must be at least 10 digits"),
+  username: z.string().min(3, "Username must be at least 3 characters"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  email: z.string().email("Invalid email address").optional().or(z.literal("")),
 });
+
+export type PrincipalData = z.infer<typeof principalSchema>;
+
+// Payment validation schema
+export const paymentSchema = z.object({
+  student_id: z.number().min(1, "Please select a student"),
+  amount_paid: z.number().min(1, "Amount must be greater than 0"),
+  payment_method: z.enum(["cash", "bank_transfer", "cheque", "online"]),
+  payment_date: z.string().min(1, "Payment date is required"),
+  receipt_number: z.string().min(1, "Receipt number is required"),
+  notes: z.string().optional(),
+});
+
+export type PaymentData = z.infer<typeof paymentSchema>;
+
+// Medical record validation schema
+export const medicalRecordSchema = z.object({
+  student_id: z.number().min(1, "Please select a student"),
+  record_type: z.enum([
+    "emergency",
+    "allergy",
+    "medication",
+    "condition",
+    "incident",
+    "checkup",
+  ]),
+  title: z.string().min(2, "Title must be at least 2 characters"),
+  description: z.string().min(10, "Description must be at least 10 characters"),
+  severity: z.enum(["low", "medium", "high", "critical"]),
+  date_recorded: z.string().min(1, "Date is required"),
+  requires_attention: z.boolean().default(false),
+  parent_notified: z.boolean().default(false),
+  follow_up_date: z.string().optional(),
+});
+
+export type MedicalRecordData = z.infer<typeof medicalRecordSchema>;
 
 // Login validation schema
 export const loginSchema = z.object({
@@ -75,88 +83,64 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
+export type LoginData = z.infer<typeof loginSchema>;
+
 // Attendance validation schema
 export const attendanceSchema = z.object({
-  user: z.number().min(1, "User is required"),
+  user_type: z.enum(["student", "teacher"]),
   date: z.string().min(1, "Date is required"),
-  status: z.enum(["present", "absent", "half_day"], {
-    required_error: "Status is required",
-  }),
-  notes: z.string().optional(),
-});
-
-// Payment validation schema
-export const paymentSchema = z.object({
-  student: z.number().min(1, "Student is required"),
-  academic_year: z.number().min(1, "Academic year is required"),
-  fee_structure: z.number().min(1, "Fee structure is required"),
-  amount_due: z.number().min(0, "Amount must be positive"),
-  amount_paid: z.number().min(0, "Amount must be positive").optional(),
-  due_date: z.string().min(1, "Due date is required"),
-  payment_date: z.string().optional(),
-  status: z.enum(["pending", "completed", "overdue"]).optional(),
-  notes: z.string().optional(),
-});
-
-// Medical record validation schema
-export const medicalRecordSchema = z.object({
-  student: z.number().min(1, "Student is required"),
-  record_type: z.enum(
-    ["emergency", "allergy", "medication", "condition", "incident", "checkup"],
-    {
-      required_error: "Record type is required",
-    }
+  class_id: z.string().optional(),
+  section_id: z.string().optional(),
+  attendance_data: z.array(
+    z.object({
+      user_id: z.number(),
+      status: z.enum(["present", "absent", "half_day"]),
+      remarks: z.string().optional(),
+    })
   ),
-  title: z.string().min(1, "Title is required").max(200, "Title too long"),
-  description: z.string().min(1, "Description is required"),
-  severity: z.enum(["low", "medium", "high", "critical"]).optional(),
-  date_recorded: z.string().min(1, "Date is required"),
-  is_active: z.boolean().optional(),
-  requires_attention: z.boolean().optional(),
-  parent_notified: z.boolean().optional(),
-  follow_up_date: z.string().optional(),
 });
+
+export type AttendanceData = z.infer<typeof attendanceSchema>;
+
+// Academic Year validation schema - make is_active required
+export const academicYearSchema = z.object({
+  year: z
+    .string()
+    .min(4, "Academic year must be at least 4 characters")
+    .regex(
+      /^\d{4}-\d{4}$/,
+      "Academic year must be in format YYYY-YYYY (e.g., 2024-2025)"
+    ),
+  is_active: z.boolean(),
+});
+
+export type AcademicYearData = z.infer<typeof academicYearSchema>;
 
 // Class validation schema
 export const classSchema = z.object({
-  name: z.string().min(1, "Class name is required").max(50, "Name too long"),
-  description: z.string().optional(),
+  name: z
+    .string()
+    .min(2, "Class name must be at least 2 characters")
+    .max(50, "Class name must be less than 50 characters")
+    .regex(
+      /^[a-zA-Z0-9\s\-]+$/,
+      "Class name can only contain letters, numbers, spaces, and hyphens"
+    ),
 });
+
+export type ClassData = z.infer<typeof classSchema>;
 
 // Section validation schema
 export const sectionSchema = z.object({
-  name: z.string().min(1, "Section name is required").max(10, "Name too long"),
-  class_id: z.number().min(1, "Class is required"),
-  description: z.string().optional(),
+  name: z
+    .string()
+    .min(1, "Section name is required")
+    .max(20, "Section name must be less than 20 characters")
+    .regex(
+      /^[a-zA-Z0-9\s\-]+$/,
+      "Section name can only contain letters, numbers, spaces, and hyphens"
+    ),
+  class_id: z.number().min(1, "Please select a class"),
 });
 
-// Academic year validation schema
-export const academicYearSchema = z.object({
-  year: z.string().min(1, "Year is required").max(20, "Year too long"),
-  start_date: z.string().min(1, "Start date is required"),
-  end_date: z.string().min(1, "End date is required"),
-  is_current: z.boolean().optional(),
-});
-
-// Export types
-export type StudentData = z.infer<typeof studentSchema>;
-export type TeacherData = z.infer<typeof teacherSchema>;
-export type TeacherUpdateData = z.infer<typeof teacherUpdateSchema>;
-export type LoginData = z.infer<typeof loginSchema>;
-export type AttendanceData = z.infer<typeof attendanceSchema>;
-export type PaymentData = z.infer<typeof paymentSchema>;
-export type MedicalRecordData = z.infer<typeof medicalRecordSchema>;
-export type ClassData = z.infer<typeof classSchema>;
 export type SectionData = z.infer<typeof sectionSchema>;
-export type AcademicYearData = z.infer<typeof academicYearSchema>;
-
-
-
-//Additionally Added
-
-const filterSchema = z.object({
-  name: z.string().optional(),
-  phone: z.string().optional(),
-})
-
-type FilterFormData = z.infer<typeof filterSchema>

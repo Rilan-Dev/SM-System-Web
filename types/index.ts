@@ -43,33 +43,80 @@ export interface Teacher {
   user: number;
 }
 
+// Principal Types
+export interface Principal {
+  id: number;
+  user_details?: User;
+  full_name: string;
+  phone_number: string;
+  created_at: string;
+  user: number;
+}
+
+export interface PrincipalCreateData {
+  full_name: string;
+  phone_number: string;
+  username: string;
+  password: string;
+  email?: string;
+}
+
+export interface PrincipalUpdateData {
+  full_name?: string;
+  phone_number?: string;
+  email?: string;
+  user_details?: {
+    username?: string;
+    email?: string;
+    first_name?: string;
+    last_name?: string;
+    is_active?: boolean;
+  };
+}
+
 // Class Types
+export interface AcademicYear {
+  id: number;
+  year: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+// Types for API data
+export interface AcademicYearCreateData {
+  year: string;
+  is_active: boolean;
+}
+
+export interface AcademicYearUpdateData
+  extends Partial<AcademicYearCreateData> {}
+
 export interface Class {
   id: number;
   name: string;
-  description?: string;
+  sections: Section[];
   created_at: string;
-  updated_at?: string;
 }
+export interface ClassCreateData {
+  name: string;
+}
+
+export interface ClassUpdateData extends Partial<ClassCreateData> {}
 
 export interface Section {
   id: number;
   name: string;
   class_id: number;
-  description?: string;
   created_at: string;
-  updated_at?: string;
+  class_name?: string;
 }
 
-export interface AcademicYear {
-  id: number;
-  year: string;
-  start_date: string;
-  end_date: string;
-  is_current: boolean;
-  created_at: string;
-  updated_at?: string;
+export interface SectionCreateData {
+  name: string;
+  class_id: number;
 }
+
+export interface SectionUpdateData extends Partial<SectionCreateData> {}
 
 // Attendance Types
 export interface Attendance {

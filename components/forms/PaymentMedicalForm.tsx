@@ -18,7 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CreditCard, Heart, DollarSign, FileText } from "lucide-react";
-import { studentsApi, paymentsApi, medicalApi, classesApi } from "@/lib/api";
+import { studentsApi, financeApi, medicalApi, classesApi } from "@/lib/api";
 import type { Student, Class, Section, Payment } from "@/types";
 import { toast } from "sonner";
 
@@ -166,7 +166,7 @@ export default function PaymentMedicalForm() {
 
   const loadStudentPayments = async (studentId: number) => {
     try {
-      const response = await paymentsApi.getStudentPayments(studentId);
+      const response = await financeApi.getStudentPayments(studentId);
       const payments = response.data.results || response.data || [];
       setStudentPayments(payments);
       const total = payments.reduce(
@@ -189,7 +189,7 @@ export default function PaymentMedicalForm() {
 
     setLoading(true);
     try {
-      await paymentsApi.create({
+      await financeApi.createPayment({
         student: selectedStudent.id,
         amount_paid: data.amount_paid,
         payment_date: data.payment_date,

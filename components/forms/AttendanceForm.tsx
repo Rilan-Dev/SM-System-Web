@@ -206,7 +206,7 @@ export default function AttendanceForm() {
       setStudents(studentsData);
 
       // Initialize attendance records for students
-      const records = studentsData.map((student) => ({
+      const records = studentsData.map((student: Student) => ({
         id: student.id,
         name: student.full_name,
         roll_number: student.roll_number,
@@ -243,7 +243,7 @@ export default function AttendanceForm() {
       setTeachers(teachersData);
 
       // Initialize attendance records for teachers
-      const records = teachersData.map((teacher) => ({
+      const records = teachersData.map((teacher: Teacher) => ({
         id: teacher.id,
         name: teacher.full_name,
         phone_number: teacher.phone_number,

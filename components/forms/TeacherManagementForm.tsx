@@ -16,13 +16,8 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "react-hot-toast";
 import { teachersApi } from "@/lib/api";
-import {
-  teacherSchema,
-  teacherUpdateSchema,
-  type TeacherData,
-  type TeacherUpdateData,
-} from "@/lib/validations";
-import type { Teacher, TeacherCreateData } from "@/types";
+import { teacherSchema, type TeacherData } from "@/lib/validations";
+import type { Teacher, TeacherCreateData, TeacherUpdateData } from "@/types";
 import {
   Plus,
   Search,
@@ -68,8 +63,8 @@ export default function TeacherManagementForm({
     },
   });
 
-  const editForm = useForm<TeacherUpdateData>({
-    resolver: zodResolver(teacherUpdateSchema),
+  const editForm = useForm<TeacherCreateData>({
+    resolver: zodResolver(teacherSchema),
     defaultValues: {
       full_name: "",
       phone_number: "",

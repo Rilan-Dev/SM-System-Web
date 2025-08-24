@@ -20,11 +20,16 @@ import { studentSchema, type StudentData } from "@/lib/validations";
 import { studentsApi, classesApi } from "@/lib/api";
 import type { Class, Section } from "@/types";
 import { toast } from "sonner";
+// StudentRegistrationForm.tsx - Add at the top
+import { useApiErrorHandler } from "@/hooks/useApiErrorHandler";
 
 export default function StudentRegistrationForm() {
   const [loading, setLoading] = useState(false);
   const [classes, setClasses] = useState<Class[]>([]);
   const [sections, setSections] = useState<Section[]>([]);
+
+  // Inside the component
+  const { handleApiError } = useApiErrorHandler();
 
   const {
     register,
@@ -33,13 +38,29 @@ export default function StudentRegistrationForm() {
     reset,
     setValue,
     watch,
+    setError, // Add setError from useForm
   } = useForm<StudentData>({
     resolver: zodResolver(studentSchema),
     defaultValues: {
       email: "",
-      phone_number: "",
+      father_phone: "",
     },
   });
+
+  // Updated onSubmit
+  // const onSubmit = async (data: StudentData) => {
+  //   setLoading(true);
+  //   try {
+  //     await studentsApi.create(data);
+  //     toast.success("Student registered successfully!");
+  //     reset();
+  //     setSections([]);
+  //   } catch (error: any) {
+  //     handleApiError(error, setError, "Registration failed. Please try again.");
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
 
   const selectedClassId = watch("class_id");
 
@@ -92,6 +113,7 @@ export default function StudentRegistrationForm() {
     }
   };
 
+  // StudentRegistrationForm.tsx
   const onSubmit = async (data: StudentData) => {
     setLoading(true);
     try {
@@ -101,15 +123,62 @@ export default function StudentRegistrationForm() {
       setSections([]); // Clear sections when form is reset
     } catch (error: any) {
       console.error("Error registering student:", error);
-      const errorMessage =
-        error.response?.data?.message ||
-        error.response?.data?.detail ||
-        "Registration failed";
-      toast.error(errorMessage);
+
+      console.log("Error response:", error.response);
+      console.log("Error response Data:", error.response.data);
+
+      // Handle field-specific validation errors
+      if (error.response?.data?.error) {
+        // If it's a general error (like username taken)
+        toast.error(error.response.data.error);
+      } else if (error.response?.data) {
+        // Handle field-specific errors from the API
+        const apiErrors = error.response.data;
+
+        console.log("Error apiErrors:", apiErrors);
+
+        // Set errors for each field
+        Object.keys(apiErrors).forEach((field) => {
+          const fieldName = field as keyof StudentData;
+          console.log("fieldName:", fieldName);
+          if (fieldName in data) {
+            setError(fieldName, {
+              type: "manual",
+              message: apiErrors[field],
+            });
+          }
+        });
+
+        // Show a general error if no specific field errors
+        if (Object.keys(apiErrors).length === 0) {
+          toast.error("Registration failed. Please check the form for errors.");
+        }
+      } else {
+        toast.error("Registration failed. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
   };
+
+  // const onSubmit = async (data: StudentData) => {
+  //   setLoading(true);
+  //   try {
+  //     await studentsApi.create(data);
+  //     toast.success("Student registered successfully!");
+  //     reset();
+  //     setSections([]); // Clear sections when form is reset
+  //   } catch (error: any) {
+  //     console.error("Error registering student:", error);
+  //     const errorMessage =
+  //       error.response?.data?.message ||
+  //       error.response?.data?.detail ||
+  //       "Registration failed";
+  //     toast.error(errorMessage);
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
 
   const handleClear = () => {
     reset();
@@ -175,30 +244,31 @@ export default function StudentRegistrationForm() {
                   />
                   {errors.roll_number && (
                     <p className="text-sm text-red-500">
-                      {errors.roll_number.message}
+                      {typeof errors.roll_number.message === "string"
+                        ? errors.roll_number.message
+                        : "Roll number is required"}
                     </p>
                   )}
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="phone_number">Student's Mobile Number</Label>
+                  <Label htmlFor="father_phone">Father's Phone Number</Label>
                   <Input
-                    id="phone_number"
+                    id="father_phone"
                     type="tel"
-                    placeholder="Enter student's mobile number (optional)"
-                    {...register("phone_number")}
-                    className={errors.phone_number ? "border-red-500" : ""}
+                    placeholder="Enter father's phone number (optional)"
+                    {...register("father_phone")}
+                    className={errors.father_phone ? "border-red-500" : ""}
                     disabled={loading}
                   />
-                  {errors.phone_number && (
+                  {errors.father_phone && (
                     <p className="text-sm text-red-500">
-                      {errors.phone_number.message}
+                      {errors.father_phone.message}
                     </p>
                   )}
                 </div>
               </div>
             </div>
-
             {/* Academic Information */}
             <div className="space-y-4">
               <h3 className="text-lg font-medium text-gray-900 border-b pb-2 flex items-center gap-2">
@@ -267,7 +337,6 @@ export default function StudentRegistrationForm() {
                 </div>
               </div>
             </div>
-
             {/* Parent Information */}
             <div className="space-y-4">
               <h3 className="text-lg font-medium text-gray-900 border-b pb-2 flex items-center gap-2">
@@ -311,7 +380,6 @@ export default function StudentRegistrationForm() {
                 </div>
               </div>
             </div>
-
             {/* Login Information */}
             <div className="space-y-4">
               <h3 className="text-lg font-medium text-gray-900 border-b pb-2 flex items-center gap-2">
@@ -332,7 +400,9 @@ export default function StudentRegistrationForm() {
                   />
                   {errors.username && (
                     <p className="text-sm text-red-500">
-                      {errors.username.message}
+                      {typeof errors.username.message === "string"
+                        ? errors.username.message
+                        : "Username is required"}
                     </p>
                   )}
                 </div>
@@ -366,13 +436,14 @@ export default function StudentRegistrationForm() {
                   />
                   {errors.email && (
                     <p className="text-sm text-red-500">
-                      {errors.email.message}
+                      {typeof errors.email.message === "string"
+                        ? errors.email.message
+                        : "Invalid email format"}
                     </p>
                   )}
                 </div>
               </div>
             </div>
-
             <Alert>
               <UserPlus className="h-4 w-4" />
               <AlertDescription>
@@ -381,6 +452,11 @@ export default function StudentRegistrationForm() {
               </AlertDescription>
             </Alert>
 
+            {errors.root && (
+              <Alert variant="destructive">
+                <AlertDescription>{errors.root.message}</AlertDescription>
+              </Alert>
+            )}
             {/* Action Buttons */}
             <div className="flex gap-4 pt-6 border-t">
               <Button type="submit" disabled={loading} className="flex-1">

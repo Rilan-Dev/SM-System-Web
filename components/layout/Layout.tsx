@@ -1,12 +1,12 @@
 "use client";
 
 import type React from "react";
-
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Toaster } from "react-hot-toast";
 import { useStore } from "@/store/useStore";
 import Sidebar from "./Sidebar";
+import Cookies from "js-cookie";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -17,8 +17,8 @@ export default function Layout({ children }: LayoutProps) {
   const { isAuthenticated, setAuthenticated, setUser } = useStore();
 
   useEffect(() => {
-    const token = localStorage.getItem("access_token");
-    const userStr = localStorage.getItem("user");
+    const token = Cookies.get("access_token");
+    const userStr = Cookies.get("user");
 
     console.log("Token on layout load:", token);
     console.log("User on layout load:", userStr);
@@ -30,10 +30,10 @@ export default function Layout({ children }: LayoutProps) {
         setAuthenticated(true);
       } catch (error) {
         console.error("Error parsing user data:", error);
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("refresh_token");
-        localStorage.removeItem("user");
-        // router.push("/login");
+        Cookies.remove("access_token");
+        Cookies.remove("refresh_token");
+        Cookies.remove("user");
+        router.push("/login");
       }
     } else {
       router.push("/login");
