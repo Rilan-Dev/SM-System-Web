@@ -16,7 +16,12 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "react-hot-toast";
 import { teachersApi } from "@/lib/api";
-import { teacherSchema, type TeacherData } from "@/lib/validations";
+import {
+  teacherSchema,
+  TeacherUpdateFormData,
+  teacherUpdateSchema,
+  type TeacherData,
+} from "@/lib/validations";
 import type { Teacher, TeacherCreateData, TeacherUpdateData } from "@/types";
 import {
   Plus,
@@ -53,7 +58,8 @@ export default function TeacherManagementForm({
   const addForm = useForm<TeacherData>({
     resolver: zodResolver(teacherSchema),
     defaultValues: {
-      full_name: "",
+      first_name: "",
+      last_name: "",
       phone_number: "",
       father_or_husband_name: "",
       father_or_husband_phone: "",
@@ -63,10 +69,11 @@ export default function TeacherManagementForm({
     },
   });
 
-  const editForm = useForm<TeacherCreateData>({
-    resolver: zodResolver(teacherSchema),
+  const editForm = useForm<TeacherUpdateFormData>({
+    resolver: zodResolver(teacherUpdateSchema),
     defaultValues: {
-      full_name: "",
+      first_name: "",
+      last_name: "",
       phone_number: "",
       father_or_husband_name: "",
       father_or_husband_phone: "",
@@ -101,7 +108,8 @@ export default function TeacherManagementForm({
     setSubmitting(true);
     try {
       const teacherData: TeacherCreateData = {
-        full_name: data.full_name,
+        first_name: data.first_name,
+        last_name: data.last_name,
         phone_number: data.phone_number,
         father_or_husband_name: data.father_or_husband_name,
         father_or_husband_phone: data.father_or_husband_phone,
@@ -109,7 +117,7 @@ export default function TeacherManagementForm({
         password: data.password,
         email:
           data.email ||
-          `${data.full_name.toLowerCase().replace(/\s+/g, ".")}@tnschool.com`,
+          `${data.first_name.toLowerCase().replace(/\s+/g, ".")}@tnschool.com`,
       };
 
       await teachersApi.create(teacherData);
@@ -126,12 +134,21 @@ export default function TeacherManagementForm({
   };
 
   // Handle edit teacher
-  const handleEditTeacher = async (data: TeacherUpdateData) => {
+  const handleEditTeacher = async (data: TeacherUpdateFormData) => {
     if (!selectedTeacher) return;
-
     setSubmitting(true);
     try {
-      await teachersApi.update(selectedTeacher.id, data);
+      // Prepare API payload
+      const payload: TeacherUpdateData = {
+        first_name: data.first_name,
+        last_name: data.last_name,
+        phone_number: data.phone_number,
+        father_or_husband_name: data.father_or_husband_name,
+        father_or_husband_phone: data.father_or_husband_phone,
+        email: data.email,
+      };
+
+      await teachersApi.update(selectedTeacher.id, payload);
       toast.success("Teacher updated successfully!");
       setIsEditOpen(false);
       setSelectedTeacher(null);
@@ -153,12 +170,14 @@ export default function TeacherManagementForm({
   // Handle edit dialog
   const handleEditDialog = (teacher: Teacher) => {
     setSelectedTeacher(teacher);
+    console.log("Selected teacher:", teacher);
     editForm.reset({
-      full_name: teacher.full_name,
+      first_name: teacher.user_details?.first_name,
+      last_name: teacher.user_details?.last_name,
       phone_number: teacher.phone_number,
       father_or_husband_name: teacher.father_or_husband_name,
       father_or_husband_phone: teacher.father_or_husband_phone,
-      email: teacher.email || "",
+      email: teacher.user_details?.email || "",
     });
     setIsEditOpen(true);
   };
@@ -207,15 +226,28 @@ export default function TeacherManagementForm({
               className="space-y-4"
             >
               <div>
-                <Label htmlFor="full_name">Full Name *</Label>
+                <Label htmlFor="first_name">First Name *</Label>
                 <Input
-                  id="full_name"
-                  {...addForm.register("full_name")}
+                  id="first_name"
+                  {...addForm.register("first_name")}
                   placeholder="Enter teacher name"
                 />
-                {addForm.formState.errors.full_name && (
+                {addForm.formState.errors.first_name && (
                   <p className="text-sm text-red-600">
-                    {addForm.formState.errors.full_name.message}
+                    {addForm.formState.errors.first_name.message}
+                  </p>
+                )}
+              </div>
+              <div>
+                <Label htmlFor="last_name">Last Name *</Label>
+                <Input
+                  id="last_name"
+                  {...addForm.register("last_name")}
+                  placeholder="Enter teacher name"
+                />
+                {addForm.formState.errors.last_name && (
+                  <p className="text-sm text-red-600">
+                    {addForm.formState.errors.last_name.message}
                   </p>
                 )}
               </div>
@@ -542,11 +574,23 @@ export default function TeacherManagementForm({
             className="space-y-4"
           >
             <div>
-              <Label htmlFor="edit_full_name">Full Name *</Label>
-              <Input id="edit_full_name" {...editForm.register("full_name")} />
-              {editForm.formState.errors.full_name && (
+              <Label htmlFor="edit_first_name">First Name *</Label>
+              <Input
+                id="edit_first_name"
+                {...editForm.register("first_name")}
+              />
+              {editForm.formState.errors.first_name && (
                 <p className="text-sm text-red-600">
-                  {editForm.formState.errors.full_name.message}
+                  {editForm.formState.errors.first_name.message}
+                </p>
+              )}
+            </div>
+            <div>
+              <Label htmlFor="edit_last_name">Last Name *</Label>
+              <Input id="edit_last_name" {...editForm.register("last_name")} />
+              {editForm.formState.errors.last_name && (
+                <p className="text-sm text-red-600">
+                  {editForm.formState.errors.last_name.message}
                 </p>
               )}
             </div>

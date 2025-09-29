@@ -87,8 +87,21 @@ const buildNavigation = (role: "admin" | "principal"): NavigationItem[] => {
     {
       key: "attendance",
       name: "Attendance",
-      href: `${prefix}/attendance`,
       icon: ClipboardList,
+      children: [
+        {
+          key: "attendance",
+          name: "Attendance OverView",
+          href: `${prefix}/attendance`,
+          icon: ClipboardList,
+        },
+        {
+          key: "attendance",
+          name: "Manage Attendance",
+          href: `${prefix}/attendance/manage`,
+          icon: ClipboardList,
+        },
+      ],
     },
 
     {
@@ -130,20 +143,20 @@ const buildNavigation = (role: "admin" | "principal"): NavigationItem[] => {
           href: `${prefix}/sections`,
           icon: Layers,
         },
-        {
-          key: "academics",
-          name: "Academic Years",
-          href: `${prefix}/accadamics`,
-          icon: Calendar,
-        },
+        // {
+        //   key: "academics",
+        //   name: "Academic Years",
+        //   href: `${prefix}/accadamics`,
+        //   icon: Calendar,
+        // },
       ],
     },
-    {
-      key: "settings",
-      name: "Settings",
-      href: `${prefix}/settings`,
-      icon: Settings,
-    },
+    // {
+    //   key: "settings",
+    //   name: "Settings",
+    //   href: `${prefix}/settings`,
+    //   icon: Settings,
+    // },
   ];
 
   return role === "admin" ? [...base, ...adminExtras] : base;

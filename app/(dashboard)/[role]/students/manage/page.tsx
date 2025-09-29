@@ -24,6 +24,9 @@ import { studentsApi, classesApi, sectionsApi } from "@/lib/api";
 import type { Student, Class, Section } from "@/types";
 import { toast } from "sonner";
 import Layout from "@/components/layout/Layout";
+import { StudentUpdateFormData, studentUpdateSchema } from "@/lib/validations";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 
 export default function ManageStudents() {
   const [students, setStudents] = useState<Student[]>([]);
@@ -34,6 +37,26 @@ export default function ManageStudents() {
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [isViewMode, setIsViewMode] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  const [availableSections, setAvailableSections] = useState<Section[]>([]);
+
+  const getAvailableSections = async (classId: string) => {
+    if (classId === "all") {
+      setAvailableSections([]);
+      return;
+    }
+
+    try {
+      const res = await classesApi.getSections(parseInt(classId));
+      setAvailableSections(
+        Array.isArray(res.data) ? res.data : res.data ? [res.data] : []
+      );
+      console.log("Available sections:", res);
+    } catch (error) {
+      console.error("Error fetching sections:", error);
+      toast.error("Failed to load sections");
+    }
+  };
 
   // Filter states
   const [filters, setFilters] = useState({
@@ -61,17 +84,31 @@ export default function ManageStudents() {
         sectionsApi.getAll(),
       ]);
 
-      console.log("Fetched students:", studentsRes.data);
-      console.log("Fetched classes:", classesRes.data);
-      console.log("Fetched sections:", sectionsRes.data);
-
-      setStudents(studentsRes.data.results || studentsRes.data || []);
-      setClasses(classesRes.data.results || classesRes.data || []);
-      setSections(sectionsRes.data.results || sectionsRes.data || []);
+      setStudents(
+        Array.isArray(studentsRes.data)
+          ? studentsRes.data
+          : studentsRes.data
+          ? [studentsRes.data]
+          : []
+      );
+      console.log("studentsRes.data ", studentsRes.data);
+      setClasses(
+        Array.isArray(classesRes.data)
+          ? classesRes.data
+          : classesRes.data
+          ? [classesRes.data]
+          : []
+      );
+      console.log("classesRes.data.results ", classesRes.data);
+      setSections(sectionsRes.data.results ?? []);
+      console.log("sectionsRes.data.results ", sectionsRes.data.results);
     } catch (error) {
       console.error("Error fetching data:", error);
       toast.error("Failed to load student data");
     } finally {
+      console.log("Fetched students:", students);
+      console.log("Fetched classes:", classes);
+      console.log("Fetched sections:", sections);
       setLoading(false);
     }
   };
@@ -110,18 +147,16 @@ export default function ManageStudents() {
     setFilteredStudents(filtered);
   };
 
-  const handleFilterChange = (key: string, value: string) => {
+  const handleFilterChange = async (key: string, value: string) => {
     setFilters((prev) => ({
       ...prev,
       [key]: value,
     }));
 
-    // Reset section when class changes
+    console.log("Filter changed:", key, value);
     if (key === "class_id") {
-      setFilters((prev) => ({
-        ...prev,
-        section_id: "all",
-      }));
+      setFilters((prev) => ({ ...prev, section_id: "all" }));
+      await getAvailableSections(value); // fetch sections for selected class
     }
   };
 
@@ -139,19 +174,41 @@ export default function ManageStudents() {
     setIsDialogOpen(true);
   };
 
-  const handleEditStudent = (student: Student) => {
+  const handleEditStudent = async (student: Student) => {
     setSelectedStudent(student);
+
+    // Fetch sections for the student's class
+    await getAvailableSections(student.class_id?.toString() ?? "all");
+
+    // Populate form
+    editForm.reset({
+      first_name: student.user_details?.first_name,
+      last_name: student.user_details?.last_name,
+      father_name: student.father_name,
+      father_phone: student.father_phone,
+      class_id: student.class_id?.toString() || "all",
+      section_id: student.section_id?.toString() || "all",
+    });
+
     setIsViewMode(false);
     setIsDialogOpen(true);
   };
 
-  const handleStudentUpdate = async (updatedData: any) => {
+  const handleStudentUpdate = async (data: StudentUpdateFormData) => {
     if (!selectedStudent) return;
 
     try {
-      await studentsApi.update(selectedStudent.id, updatedData);
+      await studentsApi.update(selectedStudent.id, {
+        first_name: data.first_name,
+        last_name: data.last_name,
+        father_name: data.father_name,
+        father_phone: data.father_phone,
+        class_id: parseInt(data.class_id),
+        section_id: parseInt(data.section_id),
+      });
+
       toast.success("Student updated successfully");
-      fetchData(); // Refresh data
+      fetchData();
       setIsDialogOpen(false);
     } catch (error) {
       console.error("Error updating student:", error);
@@ -159,13 +216,17 @@ export default function ManageStudents() {
     }
   };
 
-  // Get sections for selected class
-  const getAvailableSections = () => {
-    if (filters.class_id === "all") return [];
-    return sections.filter(
-      (section) => section.class_id?.toString() === filters.class_id
-    );
-  };
+  const editForm = useForm<StudentUpdateFormData>({
+    resolver: zodResolver(studentUpdateSchema),
+    defaultValues: {
+      first_name: "",
+      last_name: "",
+      father_name: "",
+      father_phone: "",
+      class_id: "all",
+      section_id: "all",
+    },
+  });
 
   if (loading) {
     return (
@@ -242,7 +303,7 @@ export default function ManageStudents() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Sections</SelectItem>
-                    {getAvailableSections().map((section) => (
+                    {availableSections.map((section) => (
                       <SelectItem
                         key={section.id}
                         value={section.id.toString()}
@@ -417,14 +478,113 @@ export default function ManageStudents() {
                     </div>
                   </div>
                 ) : (
-                  <div className="space-y-4">
-                    <p className="text-sm text-gray-600">
-                      Edit functionality will be implemented here
-                    </p>
-                    <Button onClick={() => setIsDialogOpen(false)}>
-                      Close
-                    </Button>
-                  </div>
+                  <form
+                    onSubmit={editForm.handleSubmit(handleStudentUpdate)}
+                    className="space-y-4"
+                  >
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <Label>First Name</Label>
+                        <Input {...editForm.register("first_name")} />
+                        {editForm.formState.errors.first_name && (
+                          <p className="text-sm text-red-600">
+                            {editForm.formState.errors.first_name.message}
+                          </p>
+                        )}
+                      </div>
+                      <div>
+                        <Label>Last Name</Label>
+                        <Input {...editForm.register("last_name")} />
+                        {editForm.formState.errors.last_name && (
+                          <p className="text-sm text-red-600">
+                            {editForm.formState.errors.last_name.message}
+                          </p>
+                        )}
+                      </div>
+                      <div>
+                        <Label>Father's Name</Label>
+                        <Input {...editForm.register("father_name")} />
+                        {editForm.formState.errors.father_name && (
+                          <p className="text-sm text-red-600">
+                            {editForm.formState.errors.father_name.message}
+                          </p>
+                        )}
+                      </div>
+                      <div>
+                        <Label>Father's Phone</Label>
+                        <Input
+                          {...editForm.register("father_phone")}
+                          maxLength={10}
+                        />
+                        {editForm.formState.errors.father_phone && (
+                          <p className="text-sm text-red-600">
+                            {editForm.formState.errors.father_phone.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <Label>Class</Label>
+                        <Select
+                          value={editForm.watch("class_id")}
+                          onValueChange={(value) => {
+                            editForm.setValue("class_id", value);
+                            editForm.setValue("section_id", "all"); // Reset section on class change
+                          }}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select Class" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {classes.map((cls) => (
+                              <SelectItem
+                                key={cls.id}
+                                value={cls.id.toString()}
+                              >
+                                {cls.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div>
+                        <Label>Section</Label>
+                        <Select
+                          value={editForm.watch("section_id")}
+                          onValueChange={(value) =>
+                            editForm.setValue("section_id", value)
+                          }
+                          disabled={editForm.watch("class_id") === "all"}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select Section" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {availableSections.map((section) => (
+                              <SelectItem
+                                key={section.id}
+                                value={section.id.toString()}
+                              >
+                                {section.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2">
+                      <Button type="submit">Update Student</Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setIsDialogOpen(false)}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </form>
                 )}
               </div>
             )}

@@ -188,193 +188,191 @@ export default function SectionsPage() {
   return (
     <RoleGate>
       <Layout>
-        <ComingSoon title="Sections Management" />
+        <div className="p-6 space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold">Sections</h1>
+              <p className="text-gray-600">Manage sections for classes</p>
+            </div>
+            <Button onClick={openCreateDialog}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Section
+            </Button>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Sections List</CardTitle>
+              <CardDescription>
+                All sections configured in the system
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <div className="text-center py-8">Loading...</div>
+              ) : sections.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  No sections found. Create your first section.
+                </div>
+              ) : (
+                <div>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Section Name</TableHead>
+                        <TableHead>Class</TableHead>
+                        <TableHead>Created At</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {sections.map((section) => (
+                        <TableRow key={section.id}>
+                          <TableCell className="font-medium">
+                            {section.name}
+                          </TableCell>
+                          <TableCell>
+                            {section.class_name || "Unknown"}
+                          </TableCell>
+                          <TableCell>
+                            {new Date(section.created_at).toLocaleDateString()}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex justify-end space-x-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => openEditDialog(section)}
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => openDeleteDialog(section)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                  {sections.length > 0 && (
+                    <PaginationWidget
+                      className="pt-5"
+                      currentPage={currentPage}
+                      totalPages={totalPages}
+                      onPageChange={(page) => fetchData(page)}
+                      siblingCount={1} // optional, default 1
+                    />
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Create/Edit Dialog */}
+          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>
+                  {selectedSection ? "Edit Section" : "Add Section"}
+                </DialogTitle>
+                <DialogDescription>
+                  {selectedSection
+                    ? "Update the section details"
+                    : "Add a new section to a class"}
+                </DialogDescription>
+              </DialogHeader>
+              <Form {...form}>
+                <form
+                  onSubmit={form.handleSubmit(onSubmit)}
+                  className="space-y-4"
+                >
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Section Name</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="e.g., A, B, Red, Blue"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="class_id"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Class</FormLabel>
+                        <Select
+                          value={field.value?.toString()}
+                          onValueChange={(value) =>
+                            field.onChange(parseInt(value))
+                          }
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select a class" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {classes.map((classItem) => (
+                              <SelectItem
+                                key={classItem.id}
+                                value={classItem.id.toString()}
+                              >
+                                {classItem.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <DialogFooter>
+                    <Button type="submit">
+                      {selectedSection ? "Update" : "Create"} Section
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
+
+          {/* Delete Confirmation Dialog */}
+          <AlertDialog
+            open={deleteDialogOpen}
+            onOpenChange={setDeleteDialogOpen}
+          >
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This will permanently delete the section "
+                  {selectedSection?.name}
+                  ". This action cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDelete}>
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
       </Layout>
     </RoleGate>
   );
 }
-
-// {/* <div className="p-6 space-y-6">
-//   <div className="flex items-center justify-between">
-//     <div>
-//       <h1 className="text-3xl font-bold">Sections</h1>
-//       <p className="text-gray-600">Manage sections for classes</p>
-//     </div>
-//     <Button onClick={openCreateDialog}>
-//       <Plus className="h-4 w-4 mr-2" />
-//       Add Section
-//     </Button>
-//   </div>
-
-//   <Card>
-//     <CardHeader>
-//       <CardTitle>Sections List</CardTitle>
-//       <CardDescription>
-//         All sections configured in the system
-//       </CardDescription>
-//     </CardHeader>
-//     <CardContent>
-//       {loading ? (
-//         <div className="text-center py-8">Loading...</div>
-//       ) : sections.length === 0 ? (
-//         <div className="text-center py-8 text-gray-500">
-//           No sections found. Create your first section.
-//         </div>
-//       ) : (
-//         <div>
-//           <Table>
-//             <TableHeader>
-//               <TableRow>
-//                 <TableHead>Section Name</TableHead>
-//                 <TableHead>Class</TableHead>
-//                 <TableHead>Created At</TableHead>
-//                 <TableHead className="text-right">Actions</TableHead>
-//               </TableRow>
-//             </TableHeader>
-//             <TableBody>
-//               {sections.map((section) => (
-//                 <TableRow key={section.id}>
-//                   <TableCell className="font-medium">
-//                     {section.name}
-//                   </TableCell>
-//                   <TableCell>
-//                     {section.class_name || "Unknown"}
-//                   </TableCell>
-//                   <TableCell>
-//                     {new Date(section.created_at).toLocaleDateString()}
-//                   </TableCell>
-//                   <TableCell className="text-right">
-//                     <div className="flex justify-end space-x-2">
-//                       <Button
-//                         variant="outline"
-//                         size="sm"
-//                         onClick={() => openEditDialog(section)}
-//                       >
-//                         <Edit className="h-4 w-4" />
-//                       </Button>
-//                       <Button
-//                         variant="outline"
-//                         size="sm"
-//                         onClick={() => openDeleteDialog(section)}
-//                       >
-//                         <Trash2 className="h-4 w-4" />
-//                       </Button>
-//                     </div>
-//                   </TableCell>
-//                 </TableRow>
-//               ))}
-//             </TableBody>
-//           </Table>
-//           {sections.length > 0 && (
-//             <PaginationWidget
-//               className="pt-5"
-//               currentPage={currentPage}
-//               totalPages={totalPages}
-//               onPageChange={(page) => fetchData(page)}
-//               siblingCount={1} // optional, default 1
-//             />
-//           )}
-//         </div>
-//       )}
-//     </CardContent>
-//   </Card>
-
-//   {/* Create/Edit Dialog */}
-//   <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-//     <DialogContent>
-//       <DialogHeader>
-//         <DialogTitle>
-//           {selectedSection ? "Edit Section" : "Add Section"}
-//         </DialogTitle>
-//         <DialogDescription>
-//           {selectedSection
-//             ? "Update the section details"
-//             : "Add a new section to a class"}
-//         </DialogDescription>
-//       </DialogHeader>
-//       <Form {...form}>
-//         <form
-//           onSubmit={form.handleSubmit(onSubmit)}
-//           className="space-y-4"
-//         >
-//           <FormField
-//             control={form.control}
-//             name="name"
-//             render={({ field }) => (
-//               <FormItem>
-//                 <FormLabel>Section Name</FormLabel>
-//                 <FormControl>
-//                   <Input
-//                     placeholder="e.g., A, B, Red, Blue"
-//                     {...field}
-//                   />
-//                 </FormControl>
-//                 <FormMessage />
-//               </FormItem>
-//             )}
-//           />
-//           <FormField
-//             control={form.control}
-//             name="class_id"
-//             render={({ field }) => (
-//               <FormItem>
-//                 <FormLabel>Class</FormLabel>
-//                 <Select
-//                   value={field.value?.toString()}
-//                   onValueChange={(value) =>
-//                     field.onChange(parseInt(value))
-//                   }
-//                 >
-//                   <FormControl>
-//                     <SelectTrigger>
-//                       <SelectValue placeholder="Select a class" />
-//                     </SelectTrigger>
-//                   </FormControl>
-//                   <SelectContent>
-//                     {classes.map((classItem) => (
-//                       <SelectItem
-//                         key={classItem.id}
-//                         value={classItem.id.toString()}
-//                       >
-//                         {classItem.name}
-//                       </SelectItem>
-//                     ))}
-//                   </SelectContent>
-//                 </Select>
-//                 <FormMessage />
-//               </FormItem>
-//             )}
-//           />
-//           <DialogFooter>
-//             <Button type="submit">
-//               {selectedSection ? "Update" : "Create"} Section
-//             </Button>
-//           </DialogFooter>
-//         </form>
-//       </Form>
-//     </DialogContent>
-//   </Dialog>
-
-//   {/* Delete Confirmation Dialog */}
-//   <AlertDialog
-//     open={deleteDialogOpen}
-//     onOpenChange={setDeleteDialogOpen}
-//   >
-//     <AlertDialogContent>
-//       <AlertDialogHeader>
-//         <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-//         <AlertDialogDescription>
-//           This will permanently delete the section "
-//           {selectedSection?.name}
-//           ". This action cannot be undone.
-//         </AlertDialogDescription>
-//       </AlertDialogHeader>
-//       <AlertDialogFooter>
-//         <AlertDialogCancel>Cancel</AlertDialogCancel>
-//         <AlertDialogAction onClick={handleDelete}>
-//           Delete
-//         </AlertDialogAction>
-//       </AlertDialogFooter>
-//     </AlertDialogContent>
-//   </AlertDialog>
-// </div> */}

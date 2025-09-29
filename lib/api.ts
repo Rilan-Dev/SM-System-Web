@@ -24,7 +24,10 @@ import type {
 
 // Create axios instance
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://103.180.237.46:8000/api",
+  baseURL:
+    // process.env.NODE_ENV === "production" ?
+    process.env.NEXT_PUBLIC_API_URL || "http://103.180.237.46:8000/api",
+  // : "http://127.0.0.1:8000/api",
   headers: {
     "Content-Type": "application/json",
   },
@@ -100,8 +103,7 @@ export const authApi = {
 
 // Students API
 export const studentsApi = {
-  getAll: (params?: any) =>
-    api.get<PaginatedResponse<Student>>("/students/students/", { params }),
+  getAll: (params?: any) => api.get<Student>("/students/students/", { params }),
 
   getById: (id: number) => api.get<Student>(`/students/students/${id}/`),
 
@@ -170,7 +172,7 @@ export const academicsApi = {
 
 // Classes API
 export const classesApi = {
-  getAll: () => api.get<PaginatedResponse<Class>>("/classes/classes/"),
+  getAll: () => api.get<Class>("/classes/classes/"),
 
   getById: (id: number) => api.get<Class>(`/classes/classes/${id}/`),
 
@@ -182,9 +184,7 @@ export const classesApi = {
   delete: (id: number) => api.delete(`/classes/classes/${id}/`),
 
   getSections: (classId: number) =>
-    api.get<PaginatedResponse<Section>>(
-      `/classes/classes/${classId}/sections/`
-    ),
+    api.get<Section>(`/classes/classes/${classId}/sections/`),
 };
 
 // Sections API
@@ -322,6 +322,7 @@ export const reportsApi = {
 };
 
 // Messages API
+// services/api.ts
 export const messagesApi = {
   getMessages: (params?: any) => api.get("/messaging/messages/", { params }),
 
@@ -336,7 +337,19 @@ export const messagesApi = {
 
   getNotifications: () => api.get("/messaging/notifications/"),
 
+  markAllNotificationsRead: () =>
+    api.put("/messaging/notifications/mark-all-read/"),
+
   getMessageTemplates: () => api.get("/messaging/message-templates/"),
+
+  createMessageTemplate: (data: any) =>
+    api.post("/messaging/message-templates/", data),
+
+  updateMessageTemplate: (id: number, data: any) =>
+    api.put(`/messaging/message-templates/${id}/`, data),
+
+  deleteMessageTemplate: (id: number) =>
+    api.delete(`/messaging/message-templates/${id}/`),
 };
 
 // Leave API

@@ -2,7 +2,8 @@ import { z } from "zod";
 
 // Student validation schema
 export const studentSchema = z.object({
-  full_name: z.string().min(2, "Full name must be at least 2 characters"),
+  first_name: z.string().min(1, "First name is required"),
+  last_name: z.string().min(1, "Last name is required"),
   roll_number: z.string().min(1, "Roll number is required"),
   class_id: z.number().min(1, "Please select a class"),
   section_id: z.number().min(1, "Please select a section"),
@@ -11,13 +12,26 @@ export const studentSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters"),
   password: z.string().min(6, "Password must be at least 6 characters"),
   email: z.string().email("Invalid email address").optional().or(z.literal("")),
+  phone_number: z.string().optional().or(z.literal("")), // Add phone_number field
 });
 
 export type StudentData = z.infer<typeof studentSchema>;
 
+// 1️⃣ Define update schema
+export const studentUpdateSchema = z.object({
+  first_name: z.string().min(1, "First name is required"),
+  last_name: z.string().min(1, "Last name is required"),
+  father_name: z.string().min(1, "Father's name is required"),
+  father_phone: z.string().min(10, "Phone number must be at least 10 digits"),
+  class_id: z.string().min(1, "Class is required"),
+  section_id: z.string().min(1, "Section is required"),
+});
+export type StudentUpdateFormData = z.infer<typeof studentUpdateSchema>;
+
 // Teacher validation schema
 export const teacherSchema = z.object({
-  full_name: z.string().min(2, "Full name must be at least 2 characters"),
+  first_name: z.string().min(1, "First name is required"),
+  last_name: z.string().min(1, "Last name is required"),
   phone_number: z.string().min(10, "Phone number must be at least 10 digits"),
   father_or_husband_name: z
     .string()
@@ -31,6 +45,20 @@ export const teacherSchema = z.object({
 });
 
 export type TeacherData = z.infer<typeof teacherSchema>;
+
+export const teacherUpdateSchema = z.object({
+  first_name: z.string().min(1, "First name is required"),
+  last_name: z.string().min(1, "Last name is required"),
+  phone_number: z.string().min(10, "Phone number must be at least 10 digits"),
+  father_or_husband_name: z
+    .string()
+    .min(2, "Father/Husband name must be at least 2 characters"),
+  father_or_husband_phone: z
+    .string()
+    .min(10, "Phone number must be at least 10 digits"),
+  email: z.string().email("Invalid email address").optional().or(z.literal("")),
+});
+export type TeacherUpdateFormData = z.infer<typeof teacherUpdateSchema>;
 
 // Principal validation schema
 export const principalSchema = z.object({

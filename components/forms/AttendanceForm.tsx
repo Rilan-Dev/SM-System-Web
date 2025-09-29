@@ -34,6 +34,7 @@ import { classesApi, attendanceApi } from "@/lib/api";
 import { toast } from "sonner";
 import type { Class, Section, Student, Teacher } from "@/types";
 import { Plus, Trash2, Users, GraduationCap, Loader2 } from "lucide-react";
+import { set } from "date-fns";
 
 const attendanceSchema = z.object({
   user_type: z.enum(["student", "teacher"]),
@@ -132,8 +133,8 @@ export default function AttendanceForm() {
       const classesResponse = await classesApi.getAll();
       console.log("Classes response:", classesResponse.data);
 
-      const classesData = Array.isArray(classesResponse.data.results)
-        ? classesResponse.data.results
+      const classesData = Array.isArray(classesResponse.data)
+        ? classesResponse.data
         : [];
 
       setClasses(classesData);
@@ -143,6 +144,7 @@ export default function AttendanceForm() {
       toast.error("Failed to load classes");
       setClasses([]);
     } finally {
+      setValue("user_type", "student");
       setLoading(false);
     }
   };
@@ -157,10 +159,8 @@ export default function AttendanceForm() {
 
       // Handle different response formats
       let sectionsData: Section[] = [];
-      if (response.data.results) {
-        sectionsData = Array.isArray(response.data.results)
-          ? response.data.results
-          : [];
+      if (response.data) {
+        sectionsData = Array.isArray(response.data) ? response.data : [];
       } else if (Array.isArray(response.data)) {
         sectionsData = response.data;
       } else {
@@ -207,7 +207,7 @@ export default function AttendanceForm() {
 
       // Initialize attendance records for students
       const records = studentsData.map((student: Student) => ({
-        id: student.id,
+        id: student.user_id,
         name: student.full_name,
         roll_number: student.roll_number,
         status: "present" as const,
@@ -244,7 +244,7 @@ export default function AttendanceForm() {
 
       // Initialize attendance records for teachers
       const records = teachersData.map((teacher: Teacher) => ({
-        id: teacher.id,
+        id: teacher.user_id,
         name: teacher.full_name,
         phone_number: teacher.phone_number,
         status: "present" as const,
@@ -338,6 +338,7 @@ export default function AttendanceForm() {
       return;
     }
 
+    console.log("Final submit called ", attendanceRecords);
     try {
       setSubmitting(true);
 
@@ -376,6 +377,13 @@ export default function AttendanceForm() {
         // Reload teachers to get fresh data
         await loadAllTeachers();
       }
+
+      // Reset the attendance records
+      setAttendanceRecords([]);
+      setStudents([]);
+      setTeachers([]);
+      setClasses([]);
+      setSections([]);
     } catch (error: any) {
       console.error("Error marking attendance:", error);
       const errorMessage =
@@ -402,15 +410,26 @@ export default function AttendanceForm() {
 
   return (
     <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2">
+            <GraduationCap className="h-8 w-8" />
+            Attendance Management
+          </h1>
+          <p className="text-gray-600">
+            Mark attendance for students or teachers
+          </p>
+        </div>
+      </div>
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <GraduationCap className="h-5 w-5" />
-            Attendance Management
+            Attendance For {userType === "student" ? "Students" : "Teachers"}
           </CardTitle>
-          <CardDescription>
+          {/* <CardDescription>
             Mark attendance for students or teachers
-          </CardDescription>
+          </CardDescription> */}
         </CardHeader>
         <CardContent>
           <form className="space-y-4">

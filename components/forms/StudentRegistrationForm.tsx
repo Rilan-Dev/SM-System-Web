@@ -216,18 +216,35 @@ export default function StudentRegistrationForm() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="full_name">Full Name *</Label>
+                  <Label htmlFor="first_name">First Name *</Label>
                   <Input
-                    id="full_name"
+                    id="first_name"
                     type="text"
-                    placeholder="Enter student's full name"
-                    {...register("full_name")}
-                    className={errors.full_name ? "border-red-500" : ""}
+                    placeholder="Enter student's first name"
+                    {...register("first_name")}
+                    className={errors.first_name ? "border-red-500" : ""}
                     disabled={loading}
                   />
-                  {errors.full_name && (
+                  {errors.first_name && (
                     <p className="text-sm text-red-500">
-                      {errors.full_name.message}
+                      {errors.first_name.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="last_name">Last Name *</Label>
+                  <Input
+                    id="last_name"
+                    type="text"
+                    placeholder="Enter student's last name"
+                    {...register("last_name")}
+                    className={errors.last_name ? "border-red-500" : ""}
+                    disabled={loading}
+                  />
+                  {errors.last_name && (
+                    <p className="text-sm text-red-500">
+                      {errors.last_name.message}
                     </p>
                   )}
                 </div>
@@ -252,23 +269,24 @@ export default function StudentRegistrationForm() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="father_phone">Father's Phone Number</Label>
+                  <Label htmlFor="phone_number">Student's Phone Number</Label>
                   <Input
-                    id="father_phone"
+                    id="phone_number"
                     type="tel"
-                    placeholder="Enter father's phone number (optional)"
-                    {...register("father_phone")}
-                    className={errors.father_phone ? "border-red-500" : ""}
+                    placeholder="Enter student's phone number (optional)"
+                    {...register("phone_number")}
+                    className={errors.phone_number ? "border-red-500" : ""}
                     disabled={loading}
                   />
-                  {errors.father_phone && (
+                  {errors.phone_number && (
                     <p className="text-sm text-red-500">
-                      {errors.father_phone.message}
+                      {errors.phone_number.message}
                     </p>
                   )}
                 </div>
               </div>
             </div>
+
             {/* Academic Information */}
             <div className="space-y-4">
               <h3 className="text-lg font-medium text-gray-900 border-b pb-2 flex items-center gap-2">

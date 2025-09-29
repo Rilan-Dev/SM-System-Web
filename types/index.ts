@@ -13,6 +13,7 @@ export interface User {
 // Student Types
 export interface Student {
   id: number;
+  user_id?: User;
   user_details?: User;
   class_details?: Class;
   section_details?: Section;
@@ -31,8 +32,11 @@ export interface Student {
 // Teacher Types - Updated to match Django API
 export interface Teacher {
   id: number;
+  user_id?: User;
   user_details?: User;
   full_name: string;
+  first_name: string;
+  last_name: string;
   phone_number: string;
   father_or_husband_name: string;
   father_or_husband_phone: string;
@@ -351,7 +355,8 @@ export interface AuthResponse {
 
 // Teacher Form Data for API
 export interface TeacherCreateData {
-  full_name: string;
+  first_name: string;
+  last_name: string;
   phone_number: string;
   father_or_husband_name: string;
   father_or_husband_phone: string;
@@ -361,6 +366,8 @@ export interface TeacherCreateData {
 }
 
 export interface TeacherUpdateData {
+  first_name?: string;
+  last_name?: string;
   full_name?: string;
   phone_number?: string;
   father_or_husband_name?: string;
@@ -401,4 +408,54 @@ export interface PaymentFilters {
   academic_year?: string;
   page?: number;
   page_size?: number;
+}
+
+export interface Message {
+  id: number;
+  sender: number;
+  sender_details: User;
+  recipient_user: number | null;
+  recipient_user_details: User | null;
+  message_type: string;
+  subject: string;
+  content: string;
+  priority: string;
+  recipient_type: string;
+  recipient_role: string | null;
+  recipient_class: number | null;
+  recipient_section: number | null;
+  is_read: boolean;
+  requires_response: boolean;
+  is_system_generated: boolean;
+  scheduled_send_time: string | null;
+  sent_at: string | null;
+  created_at: string;
+  updated_at: string;
+  related_leave_request: number | null;
+  related_payment: number | null;
+  related_attendance: number | null;
+}
+
+export interface Notification {
+  id: number;
+  user: number;
+  title: string;
+  message: string;
+  notification_type: string;
+  is_read: boolean;
+  action_url: string | null;
+  expires_at: string | null;
+  created_at: string;
+}
+
+export interface MessageTemplate {
+  id: number;
+  name: string;
+  template_type: string;
+  subject_template: string;
+  content_template: string;
+  is_active: boolean;
+  created_by: number;
+  created_by_details?: User;
+  created_at: string;
 }

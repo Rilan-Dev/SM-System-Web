@@ -44,6 +44,7 @@ import { attendanceApi, classesApi, sectionsApi } from "@/lib/api";
 import type { Class, Section } from "@/types";
 import { toast } from "sonner";
 import Layout from "@/components/layout/Layout";
+import router from "next/router";
 
 interface AttendanceRecord {
   id: number;
@@ -281,6 +282,12 @@ export default function PrincipalAttendance() {
           </div>
           <Button onClick={fetchAttendanceData} variant="outline">
             Refresh
+          </Button>
+          <Button
+            onClick={() => router.push("/dashboard/attendance/new")}
+            variant="outline"
+          >
+            Attendance
           </Button>
         </div>
 
