@@ -25,9 +25,9 @@ import type {
 // Create axios instance
 const api = axios.create({
   baseURL:
-    // process.env.NODE_ENV === "production" ?
-    process.env.NEXT_PUBLIC_API_URL || "http://103.180.237.46:8000/api",
-  // : "http://127.0.0.1:8000/api",
+    process.env.NODE_ENV === "production" ?
+      process.env.NEXT_PUBLIC_API_URL || "http://103.180.237.46:8000/api"
+      : "http://127.0.0.1:8000/api",
   headers: {
     "Content-Type": "application/json",
   },
@@ -239,10 +239,15 @@ export const attendanceApi = {
   getAttendanceSummary: (params?: any) =>
     api.get("/attendance/attendance-summary/", { params }),
 
-  getReports: (params?: any) => api.get("/attendance/reports/", { params }),
 
   getStudentAttendance: (studentId: number) =>
     api.get(`/attendance/student-attendance/${studentId}/`),
+
+  getReports: (params?: any) => api.get("/attendance/reports/", { params }),
+
+  getAnalytics: (params?: any) => api.get("/attendance/analytics/", { params }),
+
+  getSummary: (params?: any) => api.get("/attendance/attendance-summary/", { params }),
 };
 
 // Finance API
