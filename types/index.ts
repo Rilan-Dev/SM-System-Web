@@ -147,18 +147,59 @@ export interface AttendanceSummary {
   user: number;
 }
 
-// Payment Types
+export type FeeCategory = "academic" | "term" | "service" | "other";
+
+export interface FeeStructure {
+  id: number;
+  class_id: number;
+  academic_year: number;
+  fee_type:
+    | "tuition"
+    | "admission"
+    | "exam"
+    | "transport"
+    | "library"
+    | "sports"
+    | "other";
+  category: FeeCategory;
+  term?: string | null;
+  description?: string;
+  amount: number;
+  due_date: string;
+  is_mandatory: boolean;
+  created_at: string;
+}
+
+export interface PaymentHistory {
+  id: number;
+  payment: number;
+  amount: string | number;
+  payment_date: string;
+  payment_method: "cash" | "bank_transfer" | "cheque" | "online";
+  transaction_id?: string | null;
+  receipt_number: string;
+  created_at: string;
+  received_by_details?: {
+    id: number;
+    name: string;
+    username?: string | null;
+  } | null;
+}
+
 export interface Payment {
   id: number;
   student_details?: Student;
   academic_year_details?: AcademicYear;
-  fee_structure_details?: any;
-  amount_due: number;
-  amount_paid: number;
-  due_date: string;
-  payment_date?: string;
-  status: "pending" | "completed" | "overdue";
-  notes?: string;
+  fee_structure_details?: FeeStructure;
+  history?: PaymentHistory[];
+  amount_due: string | number;
+  amount_paid: string | number;
+  due_date?: string | null;
+  payment_date?: string | null;
+  payment_method?: "cash" | "bank_transfer" | "cheque" | "online" | null;
+  transaction_id?: string | null;
+  status: "pending" | "partial" | "paid" | "overdue";
+  remarks?: string | null;
   created_at: string;
   updated_at?: string;
   student: number;
@@ -166,18 +207,12 @@ export interface Payment {
   fee_structure: number;
 }
 
-export interface PaymentTransaction {
-  id: number;
-  payment_details?: Payment;
-  received_by_details?: User;
-  amount: number;
-  payment_date: string;
-  payment_method: "cash" | "bank_transfer" | "cheque" | "online";
-  transaction_id?: string;
-  receipt_number: string;
-  created_at: string;
-  payment: number;
-  received_by: number;
+export interface PaymentSummaryItem {
+  payment: Payment;
+  outstanding: string;
+  fee_label: string;
+  category: FeeCategory;
+  term?: string | null;
 }
 
 // Medical Types

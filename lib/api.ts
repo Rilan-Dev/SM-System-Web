@@ -9,6 +9,8 @@ import type {
   Section,
   Attendance,
   Payment,
+  FeeStructure,
+  PaymentSummaryItem,
   MedicalRecord,
   LoginCredentials,
   AuthResponse,
@@ -103,7 +105,8 @@ export const authApi = {
 
 // Students API
 export const studentsApi = {
-  getAll: (params?: any) => api.get<Student>("/students/students/", { params }),
+  getAll: (params?: any) =>
+    api.get<Student[]>("/students/students/", { params }),
 
   getById: (id: number) => api.get<Student>(`/students/students/${id}/`),
 
@@ -152,11 +155,15 @@ export const principalApi = {
   getMyProfile: () => api.get("/principal/principal/my_profile/"),
 };
 
+const fetchAcademicYears = (params?: any) =>
+  api.get<PaginatedResponse<AcademicYear>>("/classes/academic-years/", {
+    params,
+  });
+
 export const academicsApi = {
   // Academic Years
-  getAllAcademicYears: () =>
-    api.get<PaginatedResponse<AcademicYear>>("/classes/academic-years/"),
-
+  getAll: fetchAcademicYears,
+  getAllAcademicYears: fetchAcademicYears,
   getAcademicYearById: (id: number) =>
     api.get<AcademicYear>(`/classes/academic-years/${id}/`),
 
@@ -172,19 +179,23 @@ export const academicsApi = {
 
 // Classes API
 export const classesApi = {
-  getAll: () => api.get<Class>("/classes/classes/"),
+  getAll: (params?: any) =>
+    api.get<Class[]>("/classes/classes/", { params }),
 
   getById: (id: number) => api.get<Class>(`/classes/classes/${id}/`),
 
-  create: (data: any) => api.post<ClassCreateData>("/classes/classes/", data),
+  create: (data: any) => api.post<Class>("/classes/classes/", data),
 
   update: (id: number, data: ClassUpdateData) =>
     api.patch<Class>(`/classes/classes/${id}/`, data),
 
   delete: (id: number) => api.delete(`/classes/classes/${id}/`),
 
-  getSections: (classId: number) =>
-    api.get<Section>(`/classes/classes/${classId}/sections/`),
+  getSections: (classId: number, params?: any) =>
+    api.get<Section[]>(
+      `/classes/classes/${classId}/sections/`,
+      { params }
+    ),
 };
 
 // Sections API
@@ -264,12 +275,50 @@ export const financeApi = {
 
   deletePayment: (id: number) => api.delete(`/finance/payments/${id}/`),
 
-  getFees: (params?: any) => api.get("/finance/fees/", { params }),
+  getFees: (params?: any) =>
+    api.get<PaginatedResponse<FeeStructure>>("/finance/fees/", { params }),
 
-  createFee: (data: any) => api.post("/finance/fees/", data),
+  createFee: (data: Partial<FeeStructure>) =>
+    api.post<FeeStructure>("/finance/fees/", data),
 
-  getStudentPayments: (studentId: number) =>
-    api.get<PaginatedResponse<Payment>>(`/students/${studentId}/payments/`),
+  updateFee: (id: number, data: Partial<FeeStructure>) =>
+    api.patch<FeeStructure>(`/finance/fees/${id}/`, data),
+
+  deleteFee: (id: number) => api.delete(`/finance/fees/${id}/`),
+
+  getStudentPayments: (studentId: number, academicYearId: number) =>
+    api.get<PaymentSummaryItem[]>("/finance/payments/student-summary/", {
+      params: {
+        student_id: studentId,
+        academic_year: academicYearId,
+      },
+    }),
+
+  recordPayment: (
+    paymentId: number,
+    data: {
+      amount: number;
+      payment_method: "cash" | "bank_transfer" | "cheque" | "online";
+      payment_date?: string;
+      transaction_id?: string;
+    }
+  ) => api.post(`/finance/payments/${paymentId}/record-payment/`, data),
+
+  bulkRecordPayment: (data: {
+    student: number;
+    academic_year: number;
+    allocations: Array<{
+      payment: number;
+      amount: number;
+      payment_method?: "cash" | "bank_transfer" | "cheque" | "online";
+      payment_date?: string;
+      transaction_id?: string;
+      receipt_number?: string;
+    }>;
+    payment_method?: "cash" | "bank_transfer" | "cheque" | "online";
+    payment_date?: string;
+    transaction_id?: string;
+  }) => api.post("/finance/payments/bulk-record/", data),
 };
 
 // Medical API

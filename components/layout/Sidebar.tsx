@@ -89,12 +89,12 @@ const buildNavigation = (role: "admin" | "principal"): NavigationItem[] => {
       name: "Attendance",
       icon: ClipboardList,
       children: [
-        {
-          key: "attendance",
-          name: "Attendance OverView",
-          href: `${prefix}/attendance`,
-          icon: ClipboardList,
-        },
+        // {
+        //   key: "attendance",
+        //   name: "Attendance OverView",
+        //   href: `${prefix}/reports/attendance`,
+        //   icon: ClipboardList,
+        // },
         {
           key: "attendance",
           name: "Manage Attendance",
@@ -113,6 +113,37 @@ const buildNavigation = (role: "admin" | "principal"): NavigationItem[] => {
   ];
 
   const adminExtras: NavigationItem[] = [
+    {
+      key: "reports",
+      name: "Reports",
+      icon: BarChart3,
+      children: [
+        {
+          key: "reports",
+          name: "Overview",
+          href: `${prefix}/reports`,
+          icon: BarChart3,
+        },
+        {
+          key: "reports",
+          name: "Attendance Reports",
+          href: `${prefix}/reports/attendance`,
+          icon: ClipboardList,
+        },
+        {
+          key: "reports",
+          name: "Payment Reports",
+          href: `${prefix}/reports/payments`,
+          icon: CreditCard,
+        },
+        {
+          key: "reports",
+          name: "Payment History",
+          href: `${prefix}/reports/payments/history`,
+          icon: CreditCard,
+        },
+      ],
+    },
     {
       key: "principals",
       name: "Principals",
@@ -151,12 +182,19 @@ const buildNavigation = (role: "admin" | "principal"): NavigationItem[] => {
         // },
       ],
     },
-    // {
-    //   key: "settings",
-    //   name: "Settings",
-    //   href: `${prefix}/settings`,
-    //   icon: Settings,
-    // },
+    {
+      key: "settings",
+      name: "Settings",
+      icon: Settings,
+      children: [
+        {
+          key: "settings",
+          name: "Payment Settings",
+          href: `${prefix}/settings/payment`,
+          icon: CreditCard,
+        },
+      ],
+    },
   ];
 
   return role === "admin" ? [...base, ...adminExtras] : base;
@@ -686,3 +724,5 @@ export default function Sidebar() {
 //     </div>
 //   );
 // }
+
+
