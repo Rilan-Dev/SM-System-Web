@@ -62,6 +62,12 @@ const buildNavigation = (role: "admin" | "principal"): NavigationItem[] => {
           icon: Users,
         },
         {
+          key: "students_marklists",
+          name: "Marklists",
+          href: `${prefix}/students/marklists`,
+          icon: ClipboardList,
+        },
+        {
           key: "students_payments",
           name: "Payments & Medical",
           href: `${prefix}/students/payments-medical`,
@@ -191,6 +197,12 @@ const buildNavigation = (role: "admin" | "principal"): NavigationItem[] => {
           key: "settings",
           name: "Payment Settings",
           href: `${prefix}/settings/payment`,
+          icon: CreditCard,
+        },
+        {
+          key: "payment_settings",
+          name: "Settings",
+          href: `${prefix}/settings`,
           icon: CreditCard,
         },
       ],
