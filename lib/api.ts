@@ -11,6 +11,11 @@ import type {
   Payment,
   FeeStructure,
   PaymentSummaryItem,
+  // Exams Types
+  EvaluationType,
+  Marklist,
+  StudentMark,
+  MarkHistory,
   MedicalRecord,
   LoginCredentials,
   AuthResponse,
@@ -373,6 +378,8 @@ export const reportsApi = {
   getReports: () => api.get("/reports/"),
 
   getStudentPerformance: () => api.get("/reports/student_performance/"),
+  // Marks analytics: averages and top performers
+  getMarksAnalytics: () => api.get("/reports/marks-analytics/"),
 };
 
 // Messages API
@@ -442,6 +449,57 @@ export const filesApi = {
   downloadFile: (id: number) => api.get(`/files/files/download/${id}/`),
 
   deleteFile: (id: number) => api.delete(`/files/files/${id}/`),
+};
+
+// Exams API
+export const examsApi = {
+  // Evaluation Types
+  getEvaluationTypes: (params?: any) =>
+    api.get<PaginatedResponse<EvaluationType>>("/exams/evaluation-types/", { params }),
+
+  createEvaluationType: (data: { name: string; description?: string }) =>
+    api.post<EvaluationType>("/exams/evaluation-types/", data),
+
+  // Marklists
+  getMarklists: (params?: any) =>
+    api.get<PaginatedResponse<Marklist>>("/exams/marklists/", { params }),
+
+  getMarklistById: (id: number) =>
+    api.get<Marklist>(`/exams/marklists/${id}/`),
+
+  createMarklist: (data: {
+    evaluation_type: number;
+    academic_year: number;
+    class_id: number;
+    section_id: number;
+    subject_name: string;
+    created_by?: number;
+  }) => api.post<Marklist>("/exams/marklists/", data),
+
+  // List marks in a marklist
+  getMarklistStudents: (marklistId: number, params?: any) =>
+    api.get<PaginatedResponse<StudentMark>>(`/exams/marklists/${marklistId}/students/`, { params }),
+
+  // Bulk upload student marks
+  bulkUploadMarks: (
+    marklistId: number,
+    data: { entries: Array<{ student: number; marks_obtained: number; remarks?: string }> }
+  ) => api.post(`/exams/marklists/${marklistId}/bulk_upload/`, data),
+
+  // Approve marklist (principal/admin)
+  approveMarklist: (marklistId: number) =>
+    api.post(`/exams/marklists/${marklistId}/approve/`),
+
+  // Student marks (list/create)
+  getStudentMarks: (params?: { marklist?: number; student?: number }) =>
+    api.get<PaginatedResponse<StudentMark>>("/exams/student-marks/", { params }),
+
+  createStudentMark: (data: { marklist: number; student: number; marks_obtained: number; remarks?: string }) =>
+    api.post<StudentMark>("/exams/student-marks/", data),
+
+  // Mark histories
+  getMarkHistories: (params?: any) =>
+    api.get<PaginatedResponse<MarkHistory>>("/exams/mark-histories/", { params }),
 };
 
 export default api;

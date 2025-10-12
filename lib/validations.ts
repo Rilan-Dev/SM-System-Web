@@ -172,3 +172,38 @@ export const sectionSchema = z.object({
 });
 
 export type SectionData = z.infer<typeof sectionSchema>;
+
+// Exams validation schemas
+export const evaluationTypeSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  description: z.string().optional(),
+});
+export type EvaluationTypeData = z.infer<typeof evaluationTypeSchema>;
+
+export const marklistCreateSchema = z.object({
+  evaluation_type: z.number().min(1, "Evaluation type is required"),
+  academic_year: z.number().min(1, "Academic year is required"),
+  class_id: z.number().min(1, "Class is required"),
+  section_id: z.number().min(1, "Section is required"),
+  subject_name: z.string().min(1, "Subject name is required"),
+});
+export type MarklistCreateData = z.infer<typeof marklistCreateSchema>;
+
+export const bulkUploadMarksSchema = z.object({
+  entries: z.array(
+    z.object({
+      student: z.number().min(1, "Student is required"),
+      marks_obtained: z.number().min(0, "Marks must be at least 0").max(100, "Marks cannot exceed 100"),
+      remarks: z.string().optional(),
+    })
+  ).min(1, "At least one entry is required"),
+});
+export type BulkUploadMarksData = z.infer<typeof bulkUploadMarksSchema>;
+
+export const studentMarkCreateSchema = z.object({
+  marklist: z.number().min(1, "Marklist is required"),
+  student: z.number().min(1, "Student is required"),
+  marks_obtained: z.number().min(0, "Marks must be at least 0").max(100, "Marks cannot exceed 100"),
+  remarks: z.string().optional(),
+});
+export type StudentMarkCreateData = z.infer<typeof studentMarkCreateSchema>;

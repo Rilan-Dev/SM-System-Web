@@ -93,7 +93,7 @@ export interface AcademicYearCreateData {
 }
 
 export interface AcademicYearUpdateData
-  extends Partial<AcademicYearCreateData> {}
+  extends Partial<AcademicYearCreateData> { }
 
 export interface Class {
   id: number;
@@ -105,7 +105,7 @@ export interface ClassCreateData {
   name: string;
 }
 
-export interface ClassUpdateData extends Partial<ClassCreateData> {}
+export interface ClassUpdateData extends Partial<ClassCreateData> { }
 
 export interface Section {
   id: number;
@@ -120,7 +120,7 @@ export interface SectionCreateData {
   class_id: number;
 }
 
-export interface SectionUpdateData extends Partial<SectionCreateData> {}
+export interface SectionUpdateData extends Partial<SectionCreateData> { }
 
 // Attendance Types
 export interface Attendance {
@@ -154,13 +154,13 @@ export interface FeeStructure {
   class_id: number;
   academic_year: number;
   fee_type:
-    | "tuition"
-    | "admission"
-    | "exam"
-    | "transport"
-    | "library"
-    | "sports"
-    | "other";
+  | "tuition"
+  | "admission"
+  | "exam"
+  | "transport"
+  | "library"
+  | "sports"
+  | "other";
   category: FeeCategory;
   term?: string | null;
   description?: string;
@@ -221,12 +221,12 @@ export interface MedicalRecord {
   student_details?: Student;
   recorded_by_details?: User;
   record_type:
-    | "emergency"
-    | "allergy"
-    | "medication"
-    | "condition"
-    | "incident"
-    | "checkup";
+  | "emergency"
+  | "allergy"
+  | "medication"
+  | "condition"
+  | "incident"
+  | "checkup";
   title: string;
   description: string;
   severity: "low" | "medium" | "high" | "critical";
@@ -493,4 +493,54 @@ export interface MessageTemplate {
   created_by: number;
   created_by_details?: User;
   created_at: string;
+}
+
+// Exams Types
+export interface EvaluationType {
+  id: number;
+  name: string;
+  description?: string;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface Marklist {
+  id: number;
+  evaluation_type: number;
+  evaluation_type_details?: EvaluationType;
+  academic_year: number;
+  academic_year_details?: AcademicYear;
+  class_id: number;
+  section_id: number;
+  class_details?: Class;
+  section_details?: Section;
+  subject_name: string;
+  is_approved?: boolean;
+  approved_at?: string | null;
+  approved_by_details?: User | null;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface StudentMark {
+  id: number;
+  marklist: number;
+  marklist_details?: Marklist;
+  student: number;
+  student_details?: Student;
+  marks_obtained: number;
+  remarks?: string | null;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface MarkHistory {
+  id: number;
+  mark: number; // StudentMark id
+  mark_details?: StudentMark;
+  previous_marks?: number | null;
+  new_marks?: number | null;
+  remarks?: string | null;
+  changed_by_details?: User | null;
+  changed_at: string;
 }

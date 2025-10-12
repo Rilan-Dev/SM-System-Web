@@ -45,6 +45,8 @@ export type MenuKey =
   | "attendance"
   | "messages"
   | "students_payments"
+  | "students_marklists"
+  | "payment_settings"
   | "classes"
   | "sections"
   | "academics"

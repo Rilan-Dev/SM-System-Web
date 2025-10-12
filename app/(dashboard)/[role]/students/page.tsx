@@ -89,11 +89,11 @@ export default function PrincipalStudents() {
       ]);
 
       if (studentsRes.status === "fulfilled") {
-        setStudents(studentsRes.value.data.results || []);
+        setStudents(studentsRes.value.data || []);
       }
 
       if (classesRes.status === "fulfilled") {
-        setClasses(classesRes.value.data.results || []);
+        setClasses(classesRes.value.data || []);
       }
 
       if (sectionsRes.status === "fulfilled") {
